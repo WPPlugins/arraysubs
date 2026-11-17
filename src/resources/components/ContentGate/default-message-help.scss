@@ -1,0 +1,16 @@
+/**
+ * Link from restriction message help text to the Content Gate default message.
+ */
+.arraysubs-default-message-help__link {
+  color: var(--wp-admin-theme-color);
+
+  &:hover,
+  &:focus {
+    color: var(--wp-admin-theme-color-darker-10);
+  }
+}
+
+.arraysubs-default-message-help__icon {
+  margin-left: 0.5ch;
+  font-style: normal;
+}

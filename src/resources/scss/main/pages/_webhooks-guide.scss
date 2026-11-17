@@ -1,0 +1,136 @@
+@use "../../admin-ui" as ui;
+
+.arraysubs-webhooks-guide {
+  @include ui.controls;
+
+  min-width: 0;
+  padding: 20px;
+  @include ui.card;
+
+  &__header,
+  &__example-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  h2,
+  h3,
+  p {
+    margin: 0;
+  }
+
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #1d2327;
+    font-size: 16px;
+
+    svg {
+      flex-shrink: 0;
+      color: var(--wp-admin-theme-color);
+    }
+  }
+
+  h3 {
+    color: #1d2327;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--wp-admin-theme-color);
+
+    &:hover {
+      color: var(--wp-admin-theme-color-darker-10);
+    }
+  }
+
+  &__content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    align-items: start;
+    gap: 24px;
+    margin-top: 20px;
+  }
+
+  &__steps {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin: 0;
+    padding-left: 20px;
+
+    li {
+      margin: 0;
+      padding-left: 4px;
+    }
+
+    h3 {
+      margin-bottom: 4px;
+    }
+
+    p {
+      color: #50575e;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+  }
+
+  &__example {
+    min-width: 0;
+
+    .button {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    pre {
+      overflow: auto;
+      margin: 10px 0;
+      padding: 12px;
+      border: 1px solid #374151;
+      border-radius: var(--arraysubs-radius-md);
+      background: #111827;
+      color: #f8fafc;
+      font-size: 12px;
+      line-height: 1.6;
+      white-space: pre;
+
+      &:focus-visible {
+        outline: 2px solid var(--wp-admin-theme-color);
+        outline-offset: 2px;
+      }
+    }
+
+    code {
+      padding: 0;
+      background: transparent;
+      color: inherit;
+      font-size: inherit;
+    }
+  }
+
+  &__note {
+    color: #646970;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  @media (max-width: 1100px) {
+    &__content {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 480px) {
+    padding: 16px;
+  }
+}

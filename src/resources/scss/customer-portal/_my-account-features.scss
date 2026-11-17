@@ -1,0 +1,77 @@
+.arraysubs-my-features {
+  padding: 20px 0;
+
+  h2 {
+    margin-bottom: 15px;
+  }
+}
+
+.arraysubs-features-intro {
+  color: #666;
+  margin-bottom: 20px;
+}
+
+.arraysubs-features-product-section {
+  margin-bottom: 30px;
+  padding: 20px;
+  background: #f9f9f9;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+
+  h3 {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 0 0 15px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #ddd;
+  }
+}
+
+.arraysubs-view-subscription-link {
+  font-size: 14px;
+  font-weight: normal;
+}
+
+.arraysubs-features-combined-section h3 {
+  margin-bottom: 15px;
+}
+
+.woocommerce-table--features {
+  width: 100%;
+  margin-bottom: 0;
+
+  .feature-name {
+    font-weight: 500;
+  }
+
+  .feature-value {
+    text-align: right;
+  }
+}
+
+.arraysubs-feature-yes {
+  color: #46b450;
+  font-weight: 600;
+}
+
+.arraysubs-feature-no {
+  color: #999;
+}
+
+.arraysubs-no-features-message {
+  color: #666;
+  font-style: italic;
+}
+
+@media screen and (max-width: 768px) {
+  .arraysubs-features-product-section h3 {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .woocommerce-table--features .feature-value {
+    text-align: left;
+  }
+}

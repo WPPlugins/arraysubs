@@ -1,0 +1,212 @@
+// Keep a readable table inside its own scroll area instead of squeezing Customer
+// between the fixed-width status and payment columns at smaller viewports.
+.arraysubs-subscriptions-list {
+  min-width: 0;
+  max-width: 100%;
+
+  .arraysubs-dl-table-wrapper {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .arraysubs-dl-table {
+    min-width: 1120px;
+  }
+
+  .arraysubs-dl-stacked {
+    overflow-wrap: anywhere;
+  }
+}
+
+.arraysubs-subscriptions-list .arraysubs-dl-table {
+  th.id-col,
+  td.id-col {
+    width: 30%;
+  }
+
+  th:nth-child(3),
+  td:nth-child(3) {
+    width: 110px;
+  }
+
+  th.date-col,
+  td.date-col {
+    width: 160px;
+  }
+
+  th:nth-child(5),
+  td:nth-child(5) {
+    width: 230px;
+  }
+}
+
+.arraysubs-subscriptions-next-payment .arraysubs-dl-stacked__subtext {
+  white-space: normal;
+}
+
+@media (max-width: 782px) {
+  .arraysubs-subscriptions-list {
+    .arraysubs-dl-header,
+    .arraysubs-dl-toolbar-main {
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .arraysubs-dl-status-tabs {
+      flex-wrap: wrap;
+      gap: 10px 0;
+    }
+
+    .arraysubs-dl-status-tab-item {
+      white-space: nowrap;
+    }
+
+    .arraysubs-dl-toolbar-main {
+      justify-content: flex-start;
+      align-items: stretch;
+      gap: 12px;
+    }
+
+    .arraysubs-dl-actions-group,
+    .arraysubs-dl-search-group,
+    .arraysubs-dl-filters-group,
+    .arraysubs-dl-filter {
+      width: 100%;
+      min-width: 0;
+    }
+
+    .arraysubs-dl-actions-group select {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .arraysubs-dl-filter select {
+      width: 100%;
+      max-width: 100%;
+    }
+
+    .arraysubs-dl-add-new-btn {
+      width: 100%;
+      text-align: center;
+    }
+
+    .arraysubs-dl-table tr {
+      display: table-row;
+    }
+
+    .arraysubs-dl-table th,
+    .arraysubs-dl-table td {
+      display: table-cell !important;
+    }
+  }
+}
+
+.arraysubs-subscriptions-title {
+  line-height: 1.6;
+
+  &__id {
+    white-space: nowrap;
+  }
+}
+
+.arraysubs-subscriptions-status {
+  .arraysubs-dl-tag {
+    min-width: 7ch;
+    text-align: center;
+  }
+}
+
+.arraysubs-subscriptions-empty {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: $content-width-narrow;
+  margin-top: $spacing-md;
+  padding: $spacing-lg;
+  border: 1px solid var(--arraysubs-dl-color-border-medium);
+  border-radius: $radius-sm;
+  background: var(--arraysubs-dl-color-bg-white);
+
+  &__title {
+    margin: 0 0 $spacing-sm;
+    color: var(--arraysubs-dl-color-text-dark);
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+
+  &__description {
+    margin: 0;
+    color: var(--arraysubs-dl-color-text-secondary);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $spacing-sm;
+    margin-top: $spacing-md;
+
+    .button {
+      max-width: 100%;
+      white-space: normal;
+      text-align: center;
+      border-color: var(--wp-admin-theme-color);
+    }
+
+    .button-primary {
+      background: var(--wp-admin-theme-color);
+
+      &:hover,
+      &:active {
+        background: var(--wp-admin-theme-color-darker-10);
+        border-color: var(--wp-admin-theme-color-darker-10);
+      }
+    }
+
+    .button-secondary {
+      color: var(--wp-admin-theme-color);
+
+      &:hover,
+      &:active {
+        color: var(--wp-admin-theme-color-darker-10);
+        border-color: var(--wp-admin-theme-color-darker-10);
+      }
+    }
+
+    .button:focus {
+      border-color: var(--wp-admin-theme-color);
+      box-shadow: 0 0 0 1px var(--wp-admin-theme-color);
+    }
+  }
+
+  @media (max-width: 782px) {
+    padding: $spacing-md;
+  }
+}
+
+// Notice shown when the Overview dashboard deep-links into an attention signal,
+// so an active filter is never invisible to whoever lands on the list.
+.arraysubs-subscriptions-filter-notice {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 0 20px 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--wp-admin-theme-color);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--wp-admin-theme-color) 6%, transparent);
+  color: #1d2327;
+  font-size: 13px;
+
+  strong {
+    margin-left: 6px;
+  }
+
+  button {
+    margin-left: auto;
+    color: var(--wp-admin-theme-color);
+    cursor: pointer;
+  }
+}

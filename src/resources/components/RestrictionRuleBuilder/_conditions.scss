@@ -1,0 +1,369 @@
+@use "../../libs/ui" as ui;
+
+// Shared by every Member Access rule editor, including inline and drawer views.
+.arraysubs-condition-builder {
+  --arraysubs-condition-surface: #f6f7f7;
+  --arraysubs-condition-text: #1d2327;
+  --arraysubs-condition-muted: #646970;
+  --arraysubs-condition-control-height: 36px;
+
+  @include ui.controls;
+  container: arraysubs-conditions / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  color: var(--arraysubs-condition-text);
+
+  &__heading {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    min-height: 32px;
+  }
+
+  &__title {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  &__hint {
+    margin: 5px 0 0;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--arraysubs-condition-muted);
+  }
+
+  &__logic-toggle {
+    display: inline-flex;
+    padding: 2px;
+    gap: 2px;
+    border: 1px solid var(--arraysubs-card-border-color);
+    border-radius: var(--arraysubs-radius-md);
+    background: var(--arraysubs-card-background);
+
+    button {
+      min-width: 46px;
+      min-height: 28px;
+      padding: 3px 12px;
+      border: 0;
+      border-radius: var(--arraysubs-radius-sm);
+      background: transparent;
+      color: var(--arraysubs-condition-muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+
+      &:hover {
+        background: var(--arraysubs-condition-surface);
+      }
+
+      &[aria-pressed="true"] {
+        background: var(--wp-admin-theme-color);
+        color: #fff;
+      }
+    }
+  }
+
+  &__list,
+  &__item {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  &__separator {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 30px;
+    padding-left: 16px;
+
+    &::before {
+      content: "";
+      width: 1px;
+      height: 100%;
+      background: var(--arraysubs-card-border-color);
+    }
+
+    span {
+      font-size: 10px;
+      font-weight: 600;
+      line-height: 1;
+      letter-spacing: 0.04em;
+      color: var(--arraysubs-condition-muted);
+    }
+  }
+
+  &__group {
+    @include ui.card($background: var(--arraysubs-condition-surface));
+    padding: 14px;
+  }
+
+  &--nested {
+    gap: 12px;
+
+    .arraysubs-condition-row {
+      border-radius: var(--arraysubs-radius-md);
+    }
+
+    .arraysubs-condition-builder__actions {
+      margin-top: 0;
+    }
+  }
+
+  &__remove-group {
+    margin-left: auto;
+  }
+
+  &__empty {
+    @include ui.card;
+    padding: 24px 16px;
+    color: var(--arraysubs-condition-muted);
+    font-size: 13px;
+    text-align: center;
+
+    p {
+      margin: 0;
+    }
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: var(--arraysubs-condition-control-height);
+      padding: 6px 12px;
+      border: 1px solid var(--arraysubs-card-border-color);
+      border-radius: var(--arraysubs-radius-sm);
+      background: var(--arraysubs-card-background);
+      color: var(--wp-admin-theme-color);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+
+      &:hover {
+        border-color: var(--wp-admin-theme-color);
+        background: color-mix(in srgb, var(--wp-admin-theme-color) 4%, white);
+      }
+    }
+
+    .arraysubs-condition-builder__add-group {
+      border-color: transparent;
+      background: transparent;
+    }
+  }
+
+  button:focus-visible {
+    outline: 2px solid var(--wp-admin-theme-color);
+    outline-offset: 2px;
+  }
+}
+
+.arraysubs-condition-row {
+  @include ui.card;
+  display: grid;
+  grid-template-columns: minmax(180px, 0.95fr) minmax(0, 1.4fr) 32px;
+  align-items: start;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px;
+
+  &__field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  &__label {
+    display: block;
+    margin: 0;
+    color: var(--arraysubs-condition-muted);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 16px;
+  }
+
+  &__fields {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: start;
+    gap: 12px;
+    min-width: 0;
+
+    > .arraysubs-condition-row__field {
+      flex: 1 1 100px;
+    }
+
+    > .arraysubs-condition-row__field--lookup {
+      flex-basis: 180px;
+    }
+  }
+
+  select#{&}__type,
+  select#{&}__select,
+  input#{&}__input {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    min-height: var(--arraysubs-condition-control-height);
+    margin: 0;
+    padding: 5px 10px;
+    border: 1px solid var(--arraysubs-control-border-color);
+    border-radius: var(--arraysubs-radius-sm);
+    background-color: var(--arraysubs-card-background);
+    color: var(--arraysubs-condition-text);
+    font-size: 13px;
+    line-height: 1.5;
+
+    &:focus {
+      border-color: var(--wp-admin-theme-color);
+      outline: none;
+      box-shadow: 0 0 0 1px var(--wp-admin-theme-color);
+    }
+  }
+
+  select#{&}__type,
+  select#{&}__select {
+    padding-right: 26px;
+    text-overflow: ellipsis;
+    cursor: pointer;
+  }
+
+  &__number-input {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    border: 1px solid var(--arraysubs-control-border-color);
+    border-radius: var(--arraysubs-radius-sm);
+    background: var(--arraysubs-card-background);
+
+    input.arraysubs-condition-row__input {
+      flex: 1;
+      min-height: calc(var(--arraysubs-condition-control-height) - 2px);
+      border: 0;
+      box-shadow: none;
+    }
+
+    &:focus-within {
+      border-color: var(--wp-admin-theme-color);
+      box-shadow: 0 0 0 1px var(--wp-admin-theme-color);
+    }
+  }
+
+  &__prefix,
+  &__suffix {
+    padding: 0 10px;
+    color: var(--arraysubs-condition-muted);
+    font-size: 13px;
+  }
+
+  &__prefix + input.arraysubs-condition-row__input {
+    padding-left: 0;
+  }
+
+  &__delete {
+    grid-column: -2;
+    grid-row: 1;
+    margin-top: 24px;
+  }
+
+  // Feature comparisons and dependent lookups have more fields than a simple
+  // condition. Give them a full second row, without stretching each control.
+  &--complex {
+    grid-template-columns: minmax(0, 1fr) 32px;
+
+    .arraysubs-condition-row__fields {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .arraysubs-ajax-select {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .arraysubs-ajax-select__trigger {
+    min-height: var(--arraysubs-condition-control-height);
+  }
+
+  .arraysubs-ajax-select__tag {
+    max-width: 100%;
+    background: color-mix(in srgb, var(--wp-admin-theme-color) 8%, white);
+    color: var(--wp-admin-theme-color);
+    overflow-wrap: anywhere;
+  }
+
+  .arraysubs-ajax-select__tag-remove {
+    color: inherit;
+  }
+
+  .arraysubs-rule-field__help {
+    margin: 6px 0 0;
+    font-size: 12px;
+  }
+}
+
+.arraysubs-condition-row__delete,
+.arraysubs-condition-builder__remove-group {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--arraysubs-radius-sm);
+  background: transparent;
+  color: var(--arraysubs-condition-muted);
+  cursor: pointer;
+
+  &:hover {
+    background: #fcf0f1;
+    color: #d63638;
+  }
+}
+
+// Use the available editor width, not the viewport: the same builder also
+// appears in inline panels and inside a narrower condition group.
+@container arraysubs-conditions (max-width: 620px) {
+  .arraysubs-condition-row {
+    grid-template-columns: minmax(0, 1fr) 32px;
+
+    .arraysubs-condition-row__fields {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+@container arraysubs-conditions (max-width: 380px) {
+  .arraysubs-condition-builder__group {
+    padding: 10px;
+  }
+
+  .arraysubs-condition-builder__heading {
+    gap: 8px;
+  }
+
+  .arraysubs-condition-row {
+    gap: 10px;
+    padding: 10px;
+  }
+
+  .arraysubs-condition-row__fields > .arraysubs-condition-row__field--lookup {
+    flex-basis: 100%;
+  }
+}

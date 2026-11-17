@@ -1,0 +1,151 @@
+.arraysubs-overview {
+  // Cards grow into space left by disabled modules, including a lone wide chart.
+  &__widgets {
+    display: flex;
+    flex-wrap: wrap;
+
+    > .arraysubs-overview__widget {
+      flex: 1 1 280px;
+
+      &.is-wide {
+        flex: 2 1 560px;
+      }
+    }
+  }
+
+  // Keep MRR and churn aligned to the three-column cards above.
+  &__widgets--history-risk {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+
+    > .arraysubs-overview__widget:only-child {
+      grid-column: 1 / -1;
+    }
+
+    @media (max-width: 1200px) {
+      grid-template-columns: minmax(0, 1fr);
+
+      > .arraysubs-overview__widget.is-wide {
+        grid-column: auto;
+      }
+    }
+  }
+
+  // Holds the place of a part that loads after the core figures.
+  &__placeholder {
+    box-sizing: border-box;
+    flex: 1 1 280px;
+    min-width: 0;
+    min-height: 240px;
+    border-radius: var(--arraysubs-radius-lg);
+    background: linear-gradient(90deg, #f0f0f1 25%, #e5e5e6 37%, #f0f0f1 63%);
+    background-size: 400% 100%;
+    animation: arraysubs-overview-shimmer 1.4s ease infinite;
+
+    &--compact {
+      flex-basis: auto;
+      min-height: 120px;
+    }
+
+    &--report {
+      flex-basis: 310px;
+      min-height: 170px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+
+  &__reports {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+  }
+
+  &__report-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  &__report-card {
+    box-sizing: border-box;
+    flex: 1 1 310px;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+
+    .arraysubs-overview__card-head {
+      flex-wrap: wrap;
+      align-items: flex-start;
+      gap: 12px;
+
+      > div { flex: 1 1 180px; }
+    }
+
+    .arraysubs-overview__footnote { margin-top: auto; padding-top: 14px; }
+  }
+
+  &__report-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    white-space: nowrap;
+  }
+
+  &__report-metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 105px), 1fr));
+    gap: 16px 12px;
+    margin: 6px 0 16px;
+
+    > div {
+      display: flex;
+      flex-direction: column-reverse;
+      justify-content: flex-end;
+      min-width: 0;
+    }
+
+    dt { color: var(--as-ov-muted); font-size: 12px; }
+    dd {
+      margin: 0 0 3px;
+      color: var(--as-ov-heading);
+      font-size: 22px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  &__report-rows {
+    margin: 0 0 12px;
+
+    li {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 16px;
+      margin: 0;
+      padding: 9px 0;
+      border-top: 1px solid var(--as-ov-border);
+      font-size: 12px;
+    }
+
+    span { min-width: 0; overflow-wrap: anywhere; }
+    small { display: block; margin-top: 3px; color: var(--as-ov-muted); font-size: 11px; }
+    strong { max-width: 45%; overflow-wrap: anywhere; flex-shrink: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  }
+
+  &__report-error {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 12px;
+    border: 1px dashed var(--as-ov-border);
+    background: var(--as-ov-surface);
+
+    svg { flex-shrink: 0; }
+  }
+}

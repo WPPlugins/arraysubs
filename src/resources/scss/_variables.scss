@@ -1,0 +1,51 @@
+// design - Variables
+// Using WordPress admin color scheme as base
+
+$dark: #101010;
+$light: #e0e0e0;
+
+// Spacing
+$spacing-xxs: 2px;
+$spacing-xs: 5px;
+$spacing-sm: 8px;
+$spacing-md: 16px;
+$spacing-lg: 24px;
+$spacing-xl: 32px;
+
+// Shared width for compact admin pages and empty states.
+$content-width-narrow: 900px;
+
+// Shared width for setup, support, license pages, and documentation bars.
+$content-width-wide: 1200px;
+
+// Border radius
+$radius-xs: 2px;
+$radius-sm: 4px;
+$radius-md: 8px;
+$radius-lg: 12px;
+
+// Shadows
+$shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.12);
+$shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
+$shadow-lg: 0 10px 20px rgba(0, 0, 0, 0.15);
+$shadow-xl: 0 20px 40px rgba(0, 0, 0, 0.2);
+
+// Transitions
+$transition-fast: 150ms ease;
+$transition-normal: 250ms ease;
+$transition-slow: 350ms ease;
+
+$transition-normal-cubic: 500ms cubic-bezier(0.17, 0.77, 0.34, 1);
+$transition-slow-cubic: 1000ms cubic-bezier(0.17, 0.77, 0.34, 1);
+
+// Z-index
+$z-chat-window: 99999;
+$z-history-sidebar: 100000;
+$z-header: 100001;
+
+// Window sizes
+$window-min-width: 380px;
+$window-min-height: 400px;
+$window-default-width: 400px;
+$window-default-height: 600px;
+$history-width: 280px;

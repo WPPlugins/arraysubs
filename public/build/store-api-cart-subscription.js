@@ -1,0 +1,1 @@
+(()=>{"use strict";const s=window.wc?.blocksCheckout?.registerCheckoutFilters;"function"==typeof s&&s("arraysubs",{cartItemClass(s,t,r){const a=t?.arraysubs_subscription??r?.cartItem?.extensions?.arraysubs_subscription??null;return a?.has_trial?`${s} arraysubs-trial-cart-item`.trim():s}})})();

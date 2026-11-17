@@ -1,0 +1,23 @@
+.arraysubs-price-info {
+  margin: 0;
+  padding: 0;
+  line-height: 1.4;
+
+  &__row {
+    margin: 0;
+    padding: 0;
+    font-size: 12px;
+    color: #646970;
+    line-height: 1.4;
+  }
+}
+
+.wp-list-table .column-price {
+  line-height: 1.4;
+}
+
+@media (min-width: 1100px) {
+  .post-type-product table.wp-list-table .column-price {
+    width: 185px;
+  }
+}

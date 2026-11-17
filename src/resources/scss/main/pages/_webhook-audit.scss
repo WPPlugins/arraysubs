@@ -1,0 +1,289 @@
+@use "../../admin-ui" as ui;
+
+// Audits -> Webhooks (Pro Webhooks module)
+//
+// Page layout, filters, KPI tiles, cards and the daily chart. Breakdown tables
+// and lists are in _webhook-audit-breakdowns.scss. Filters and tables reuse
+// the Activity Audits classes; badges and the delivery log table come from
+// _webhooks.scss.
+
+.arraysubs-webhook-audit {
+  @include ui.controls;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  min-width: 0;
+
+  &--loading {
+    gap: 12px;
+  }
+
+  // The filter boxes sit directly in the column gap.
+  .arraysubs-audit-filters {
+    margin-bottom: 0;
+  }
+
+  .arraysubs-audit-table-wrap {
+    transition: opacity 0.15s ease;
+
+    &.is-busy {
+      opacity: 0.6;
+    }
+  }
+
+  &__stats {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+    transition: opacity 0.15s ease;
+
+    &.is-busy {
+      opacity: 0.6;
+    }
+  }
+
+  &__load-error {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    border: 1px solid #f1aeb5;
+    border-left-width: 4px;
+    border-radius: var(--arraysubs-radius-md);
+    background: #fff;
+    color: #991b1b;
+
+    p {
+      flex: 1;
+      min-width: 200px;
+      margin: 0;
+    }
+
+    .button {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+  }
+
+  // Filters
+  &__endpoint-select.arraysubs-audit-filters__select {
+    max-width: 240px;
+  }
+
+  &__checkbox {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #1d2327;
+    font-size: 13px;
+    cursor: pointer;
+
+    input {
+      margin: 0;
+    }
+  }
+
+  &__refresh {
+    margin-left: auto !important;
+  }
+
+  &__inline-status {
+    color: #646970;
+    font-size: 12px;
+  }
+
+  // KPI tiles
+  &__kpis {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  &__kpi {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid color-mix(in srgb, var(--wp-admin-theme-color) 18%, #fff);
+    border-radius: var(--arraysubs-radius-lg);
+    background: color-mix(in srgb, var(--wp-admin-theme-color) 8%, #fff);
+  }
+
+  &__kpi-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: var(--arraysubs-radius-md);
+    background: #fff;
+
+    &--accent {
+      color: var(--wp-admin-theme-color);
+    }
+
+    &--success {
+      color: #008a20;
+    }
+
+    &--error {
+      color: #d63638;
+    }
+
+    &--warning {
+      color: #996800;
+    }
+  }
+
+  &__kpi-body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  &__kpi-value {
+    color: #1d2327;
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__kpi-label {
+    color: #1d2327;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  &__kpi-sub {
+    color: #50575e;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  // Cards
+  &__card {
+    @include ui.card;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+    padding: 16px 18px;
+  }
+
+  // The delivery log card holds its own filters and pagination.
+  &__card {
+    .arraysubs-audit-filters {
+      padding: 0;
+      border: 0;
+    }
+
+    .arraysubs-audit-table-wrap {
+      border-radius: var(--arraysubs-radius-md);
+    }
+
+    .arraysubs-audit-pagination {
+      margin-top: 0;
+      padding: 0;
+    }
+  }
+
+  &__card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px 16px;
+  }
+
+  &__card-title {
+    margin: 0;
+    color: #1d2327;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+
+  &__card-sub {
+    margin: 2px 0 0;
+    color: #646970;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  &__pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+
+  // Chart
+  &__legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    color: #646970;
+    font-size: 12px;
+
+    span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    i {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: var(--arraysubs-radius-xs);
+    }
+  }
+
+  &__chart {
+    min-width: 0;
+  }
+
+  &__empty-chart {
+    min-height: 180px;
+  }
+}
+
+@media (max-width: 782px) {
+  .arraysubs-webhook-audit {
+    &__kpis {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    &__pair {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    &__endpoint-select.arraysubs-audit-filters__select {
+      max-width: 100%;
+    }
+
+    &__refresh {
+      margin-left: 0 !important;
+    }
+  }
+}
+
+@media (max-width: 480px) {
+  .arraysubs-webhook-audit {
+    &__kpis {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    &__card {
+      padding: 12px;
+    }
+  }
+}

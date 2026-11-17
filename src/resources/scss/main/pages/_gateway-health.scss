@@ -1,0 +1,465 @@
+@use "../../admin-ui" as ui;
+
+.arraysubs-cron-health-notice > .notice {
+  margin: 0 0 20px;
+  border-radius: var(--arraysubs-radius-lg);
+  border-top-color: var(--arraysubs-card-border-color);
+  border-right-color: var(--arraysubs-card-border-color);
+  border-bottom-color: var(--arraysubs-card-border-color);
+  box-shadow: none;
+}
+
+// Gateway Health Dashboard Styles
+.arraysubs-gateway-health {
+  @include ui.controls;
+
+  // ── Gateway Cards ────────────────────────────────
+  &__cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    align-items: start;
+    gap: 16px;
+    margin-bottom: 30px;
+
+    @media (max-width: 782px) {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  &__cards > .arraysubs-audit-empty {
+    grid-column: 1 / -1;
+  }
+
+  &__card {
+    @include ui.card;
+    overflow: hidden;
+
+    &--disabled .arraysubs-gateway-health__card-title h3 {
+      color: #646970;
+    }
+  }
+
+  &__card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    background: #f9f9f9;
+    border-bottom: 1px solid var(--arraysubs-card-border-color);
+  }
+
+  &__card-title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    min-width: 0;
+    gap: 8px;
+
+    h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+    }
+  }
+
+  &__details-button.button.button-small {
+    flex-shrink: 0;
+    min-height: 30px;
+    padding: 0 10px;
+    white-space: nowrap;
+  }
+
+  &__card-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1px;
+    background: var(--arraysubs-card-border-color);
+  }
+
+  &__details {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+  }
+
+  // ── Webhook Event Log ────────────────────────────
+  &__log {
+    @include ui.card;
+    overflow: hidden;
+  }
+
+  &__log-header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    background: #f9f9f9;
+    border-bottom: 1px solid var(--arraysubs-card-border-color);
+
+    h3 {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+    }
+  }
+
+  &__log-controls {
+    display: flex;
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
+    align-items: center;
+    gap: 8px;
+
+    // Match the 30px height across selects + refresh button. WP 7.0's
+    // input/select default min-height is 40px and button-small is 24px,
+    // which left a visible step between filters and the Refresh button.
+    select {
+      min-height: 30px;
+      line-height: 1.5;
+      padding: 0 24px 0 8px;
+    }
+
+    .button,
+    .button.button-small {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      min-height: 30px;
+      line-height: 2;
+      padding: 0 10px;
+      font-size: 13px;
+    }
+  }
+
+  &__log-body {
+    padding: 0;
+
+    table {
+      margin: 0;
+      border: 0;
+      min-width: 640px;
+
+      th {
+        border-bottom-color: var(--arraysubs-card-border-color);
+      }
+    }
+
+    .arraysubs-loading {
+      padding: 40px 20px;
+      text-align: center;
+      color: #666;
+    }
+  }
+
+  &__log-scroll {
+    overflow-x: auto;
+
+    &:focus-visible {
+      outline: 2px solid var(--wp-admin-theme-color);
+      outline-offset: -2px;
+    }
+  }
+
+  &__log-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border-top: 1px solid #eee;
+
+    span {
+      font-size: 13px;
+      color: #555;
+    }
+  }
+
+  &__log-footer {
+    padding: 8px 16px;
+    font-size: 12px;
+    color: #999;
+    border-top: 1px solid #eee;
+    text-align: right;
+  }
+}
+
+// ── Gateway Stat Items ─────────────────────────────
+.arraysubs-gw-stat {
+  display: flex;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  background: #fff;
+
+  &__label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    color: #999;
+    text-transform: uppercase;
+    font-weight: 500;
+    letter-spacing: 0.3px;
+  }
+
+  &__value {
+    font-size: 13px;
+    color: #333;
+
+    &--number {
+      font-size: 20px;
+      font-weight: 700;
+      color: #1e1e1e;
+    }
+  }
+}
+
+// ── Gateway Status Icons ───────────────────────────
+.arraysubs-gw-icon {
+  &--ok {
+    color: #28a745;
+  }
+
+  &--warning {
+    color: #d68910;
+  }
+
+  &--disabled {
+    color: #999;
+  }
+}
+
+// ── Test Mode Badge ────────────────────────────────
+.arraysubs-gw-test-badge {
+  display: inline-block;
+  padding: 1px 6px;
+  background: #fff3cd;
+  color: #856404;
+  border-radius: var(--arraysubs-radius-pill);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+// ── Gateway Description ────────────────────────────
+.arraysubs-gw-description {
+  font-size: 13px;
+  color: #666;
+  margin: 0;
+}
+
+// ── Webhook URL Display ────────────────────────────
+.arraysubs-gw-webhook-url {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+
+  strong {
+    font-size: 12px;
+    color: #555;
+  }
+
+  code {
+    display: block;
+    padding: 8px 10px;
+    background: #f5f5f5;
+    border: 1px solid var(--arraysubs-card-border-color);
+    border-radius: var(--arraysubs-radius-md);
+    font-size: 12px;
+    word-break: break-all;
+    color: #333;
+  }
+}
+
+.arraysubs-gw-stripe-health {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #eee;
+}
+
+.arraysubs-gw-health-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+
+  strong {
+    font-size: 12px;
+    color: #555;
+  }
+}
+
+.arraysubs-gateway-details-modal {
+  @include ui.controls;
+
+  .arraysubs-gw-blocking-issues.notice {
+    margin: 0;
+    border-radius: var(--arraysubs-radius-md);
+  }
+
+  .arraysubs-gw-provider-health {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 400px;
+    margin-inline: auto;
+    padding: 12px;
+    @include ui.card(var(--arraysubs-radius-md));
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .arraysubs-gw-health-row {
+    flex-wrap: wrap;
+  }
+}
+
+.arraysubs-gw-config-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--arraysubs-radius-pill);
+  font-size: 11px;
+  font-weight: 600;
+
+  &--ok {
+    background: #e7f7ed;
+    color: #0a6b2b;
+  }
+
+  &--warning {
+    background: #fff3cd;
+    color: #856404;
+  }
+}
+
+// ── Capability Tags ────────────────────────────────
+.arraysubs-gw-capabilities {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  strong {
+    font-size: 12px;
+    color: #555;
+  }
+}
+
+.arraysubs-gw-capability-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.arraysubs-gw-capability-tag {
+  display: inline-block;
+  padding: 2px 8px;
+  background: color-mix(in srgb, var(--wp-admin-theme-color) 6%, transparent);
+  color: var(--wp-admin-theme-color);
+  border-radius: var(--arraysubs-radius-pill);
+  font-size: 11px;
+  text-transform: capitalize;
+}
+
+// ── Unsupported Capability Notes ───────────────────
+.arraysubs-gw-capability-notes {
+  @include ui.card(var(--arraysubs-radius-md));
+  overflow: hidden;
+
+  &__heading {
+    margin: 0;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--arraysubs-card-border-color);
+    background: #f6f7f7;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.5;
+    color: #1d2327;
+  }
+}
+
+.arraysubs-gw-capability-note-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: #fff;
+
+  > div {
+    margin: 0;
+    padding: 12px 14px;
+    border-bottom: 1px solid #f0f0f1;
+
+    &:last-child {
+      border-bottom: 0;
+    }
+  }
+}
+
+.arraysubs-gw-capability-note-label {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: #1d2327;
+  text-transform: capitalize;
+}
+
+.arraysubs-gw-capability-note-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.65;
+  color: #50575e;
+  overflow-wrap: anywhere;
+}
+
+// ── Gateway Actions Row ────────────────────────────
+.arraysubs-gw-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #eee;
+
+  .button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+}
+
+// ── Webhook Log Table Elements ─────────────────────
+.arraysubs-gw-slug-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  background: #f0f0f0;
+  border-radius: var(--arraysubs-radius-pill);
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: capitalize;
+}
+
+.arraysubs-gw-event-id {
+  font-size: 11px;
+  word-break: break-all;
+}
+
+.arraysubs-gw-filter-select {
+  min-width: 150px;
+  max-width: 100%;
+  font-size: 13px;
+}

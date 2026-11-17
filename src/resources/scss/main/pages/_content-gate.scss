@@ -1,0 +1,469 @@
+@use "../../admin-ui" as ui;
+
+/**
+ * Content Gate settings page and the content gate guide (Shortcodes page).
+ *
+ * @package ArraySubs
+ */
+
+// Settings → Content Gate: default message editor + overview sidebar.
+.arraysubs-content-gate {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  align-items: start;
+  gap: 20px;
+
+  > .arraysubs-card {
+    min-width: 0;
+    margin-bottom: 0;
+  }
+
+  &__message {
+    scroll-margin-top: 120px;
+
+    .arraysubs-fb-richtext-wrapper > label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+  }
+
+  &__message-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    margin-top: 16px;
+  }
+
+  &__message-hint {
+    color: #646970;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  &__overview-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+
+    h3 {
+      margin: 0;
+      color: #1d2327;
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+  }
+
+  &__overview-icon,
+  &__method-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border: 1px solid color-mix(in srgb, var(--wp-admin-theme-color) 12%, #fff);
+    border-radius: var(--arraysubs-radius-md);
+    background: color-mix(in srgb, var(--wp-admin-theme-color) 8%, #fff);
+    color: var(--wp-admin-theme-color);
+  }
+
+  &__overview-icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  &__overview-intro {
+    margin: 0 0 18px;
+    color: #646970;
+    font-size: 12px;
+    line-height: 1.65;
+  }
+
+  &__methods {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__method {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    align-items: start;
+    gap: 12px;
+    margin: 0;
+
+    + .arraysubs-content-gate__method {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--arraysubs-card-border-color);
+    }
+  }
+
+  &__method-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: var(--arraysubs-radius-md);
+  }
+
+  &__method-content {
+    min-width: 0;
+
+    h4 {
+      margin: 0 0 3px;
+      color: #1d2327;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.5;
+    }
+
+    p {
+      margin: 0 0 4px;
+      color: #50575e;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+  }
+
+  &__method-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 12px;
+    color: #646970;
+    font-size: 12px;
+    line-height: 1.5;
+
+    a {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      color: var(--wp-admin-theme-color);
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+
+      &:hover,
+      &:focus {
+        color: var(--wp-admin-theme-color-darker-10);
+        text-decoration: underline;
+      }
+    }
+  }
+
+  &__overview-note {
+    margin: 18px 0 0;
+    padding: 12px;
+    border: 1px solid var(--arraysubs-card-border-color);
+    border-radius: var(--arraysubs-radius-md);
+    background: #f6f7f7;
+    color: #50575e;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  @media (max-width: 1100px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+// Content gate guide, rendered on the Shortcodes page.
+.arraysubs-content-gate-guide {
+  scroll-margin-top: 120px;
+  margin-bottom: 28px;
+  padding: 22px;
+  @include ui.card;
+  @include ui.controls;
+  min-width: 0;
+
+  &__header > div,
+  &__section-header > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  &__header {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 18px;
+
+    h3 {
+      margin: 0 0 4px;
+      color: #1d2327;
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+
+    p {
+      margin: 0;
+      color: #52616f;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+  }
+
+  &__header-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    border: 1px solid color-mix(in srgb, var(--wp-admin-theme-color) 12%, #fff);
+    border-radius: var(--arraysubs-radius-md);
+    background: color-mix(in srgb, var(--wp-admin-theme-color) 8%, #fff);
+    color: var(--wp-admin-theme-color);
+  }
+
+  &__panel {
+    min-width: 0;
+
+    &:focus-visible {
+      outline: 2px solid var(--wp-admin-theme-color);
+      outline-offset: 4px;
+      border-radius: var(--arraysubs-radius-md);
+    }
+  }
+
+  &__section-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    margin-bottom: 20px;
+
+    span {
+      display: block;
+      margin-bottom: 4px;
+      color: #64748b;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    h4 {
+      margin: 0 0 6px;
+      color: #1d2327;
+      font-size: 18px;
+      line-height: 1.3;
+    }
+
+    p {
+      margin: 0;
+      color: #52616f;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+  }
+
+  &__section-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 42px;
+    height: 42px;
+    border-radius: var(--arraysubs-radius-md);
+    background: color-mix(in srgb, var(--wp-admin-theme-color) 8%, #ffffff);
+    color: var(--wp-admin-theme-color);
+  }
+
+  &__section-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 22px;
+
+    h5 {
+      margin: 0 0 12px;
+      color: #1d2327;
+      font-size: 14px;
+      font-weight: 700;
+    }
+  }
+
+  &__support-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding-left: 0;
+    color: #344054;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  &__steps {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      display: grid;
+      grid-template-columns: 30px minmax(0, 1fr);
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    span {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: var(--arraysubs-radius-md);
+      background: color-mix(in srgb, var(--wp-admin-theme-color) 8%, #ffffff);
+      color: var(--wp-admin-theme-color);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    p {
+      margin: 4px 0 0;
+      color: #344054;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+  }
+
+  &__note {
+    margin: 20px 0 0;
+    padding: 12px 14px;
+    border-left: 4px solid #f59e0b;
+    border-radius: var(--arraysubs-radius-md);
+    background: #fffbeb;
+    color: #654413;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  &__section-image {
+    margin: 20px 0 0;
+    overflow: hidden;
+    @include ui.card(var(--arraysubs-radius-md));
+
+    &--compact {
+      max-width: 400px;
+    }
+
+    a {
+      display: block;
+
+      &:focus-visible {
+        outline: 2px solid var(--wp-admin-theme-color);
+        outline-offset: -2px;
+      }
+    }
+
+    img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    figcaption {
+      padding: 12px 14px;
+      border-top: 1px solid var(--arraysubs-card-border-color);
+      color: #52616f;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+  }
+
+  &__examples {
+    margin-top: 22px;
+    padding-top: 20px;
+    border-top: 1px solid var(--arraysubs-card-border-color);
+  }
+
+  &__examples-header {
+    margin-bottom: 14px;
+
+    h5 {
+      margin: 0 0 4px;
+      color: #1d2327;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    p {
+      margin: 0;
+      color: #52616f;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+  }
+
+  &__code-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+
+    &--single {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  &__code-example {
+    min-width: 0;
+    overflow: hidden;
+    @include ui.card(var(--arraysubs-radius-md), #111827);
+  }
+
+  &__code-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    color: #dbeafe;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  pre {
+    margin: 0;
+    padding: 14px;
+    overflow-x: auto;
+    color: #f8fafc;
+    font-size: 12px;
+    line-height: 1.6;
+    white-space: pre;
+  }
+
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+      "Liberation Mono", "Courier New", monospace;
+  }
+}
+
+@media (max-width: 1100px) {
+  .arraysubs-content-gate-guide {
+    &__code-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
+
+@media (max-width: 900px) {
+  .arraysubs-content-gate-guide {
+    &__section-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
+
+@media (max-width: 782px) {
+  .arraysubs-content-gate-guide {
+    padding: 18px;
+
+    &__section-header {
+      flex-direction: column;
+    }
+  }
+}

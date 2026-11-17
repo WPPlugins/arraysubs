@@ -1,0 +1,21 @@
+// Products whose module is switched off stay drafts: hide the controls that
+// would publish them or change their status, visibility, or schedule. The
+// server enforces the draft either way; this only removes dead buttons.
+.arraysubs-module-product-locked {
+  #publishing-action,
+  .misc-pub-post-status .edit-post-status,
+  .misc-pub-visibility .edit-visibility,
+  .misc-pub-curtime .edit-timestamp {
+    display: none;
+  }
+}
+
+.arraysubs-module-product-notice {
+  .notice.inline {
+    margin: 0;
+  }
+
+  .button {
+    margin-top: 2px;
+  }
+}

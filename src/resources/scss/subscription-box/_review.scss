@@ -1,0 +1,66 @@
+.arraysubs-box-review {
+	display: grid;
+	gap: 16px;
+	margin-bottom: 24px;
+	font-size: 14px;
+	line-height: 1.6;
+
+	&__step {
+		padding: 20px;
+		border: 1px solid var(--asb-line);
+		border-radius: var(--asb-radius);
+		background: var(--asb-surface);
+		min-width: 0;
+	}
+
+	&__header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 16px;
+		margin-bottom: 16px;
+
+		h3 {
+			margin: 0;
+			font-size: 16px;
+			font-weight: 600;
+			overflow-wrap: anywhere;
+		}
+	}
+
+	&__edit {
+		background: transparent;
+		color: var(--asb-accent);
+		border: 1px solid var(--asb-line-strong);
+		border-radius: var(--asb-radius-sm);
+		padding: 6px 12px;
+		font-size: 13px;
+		cursor: pointer;
+		flex-shrink: 0;
+	}
+
+	dl {
+		margin: 0;
+	}
+
+	&__field {
+		padding: 12px 0;
+		border-top: 1px solid var(--asb-line);
+		overflow-wrap: anywhere;
+
+		dt {
+			margin: 0 0 4px;
+			font-weight: 600;
+		}
+
+		dd {
+			margin: 0;
+			color: var(--asb-muted);
+			white-space: pre-wrap;
+		}
+
+		&:last-child {
+			padding-bottom: 0;
+		}
+	}
+}

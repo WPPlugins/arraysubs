@@ -1,0 +1,23 @@
+// Paddle tax category field (simple product panel + variation body).
+//
+// WooCommerce's `.description` is inline inside a variation row, so the help
+// text sits beside the select whenever the control is narrower than its row.
+// The text explains the fallback chain and belongs under the control it
+// describes, in both contexts.
+.arraysubs-paddle-tax-field {
+  .description {
+    display: block;
+    margin: 6px 0 0;
+    font-style: italic;
+    line-height: 1.5;
+  }
+}
+
+// Simple-product controls are floated by WooCommerce. Clear both the select
+// and its help tip so the description starts on a clean line beneath them.
+// Variations use their own form-row layout and do not need this override.
+#general_product_data .arraysubs-paddle-tax-field {
+  .description {
+    clear: both;
+  }
+}

@@ -1,0 +1,33 @@
+// Match the Pro subscription-type control while keeping the preview static.
+.arraysubs-pro-type-placeholder {
+  &__options {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 4px 0 6px;
+  }
+
+  &__option {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid #c3c4c7;
+    background: #fff;
+    color: #3c434a;
+    border-radius: 2px;
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+
+    &.is-active {
+      background: var(--wp-admin-theme-color);
+      border-color: var(--wp-admin-theme-color);
+      color: #fff;
+    }
+  }
+
+  &__description {
+    display: block;
+    margin-bottom: 4px;
+  }
+}

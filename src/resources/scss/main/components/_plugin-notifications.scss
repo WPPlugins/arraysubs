@@ -1,0 +1,125 @@
+.arraysubs-plugin-notifications {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+
+  &__label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1d2327;
+  }
+
+  &__title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+  }
+
+  &__description {
+    margin: 0;
+    color: #646970;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  &__email,
+  &__email-input,
+  &__email-action {
+    color: var(--wp-admin-theme-color);
+  }
+
+  &__separator {
+    color: #646970;
+  }
+
+  &__name-input,
+  &__email-input {
+    width: auto;
+    min-width: 12ch;
+    max-width: 100%;
+    margin: 0;
+    padding: 0 !important;
+    min-height: auto !important;
+    border: 0 !important;
+    border-bottom: 1px solid currentColor !important;
+    border-radius: 0 !important;
+    background: transparent;
+    box-shadow: none !important;
+    font: inherit;
+    line-height: inherit;
+
+    &:focus {
+      outline: none !important;
+      color: var(--wp-admin-theme-color);
+      border-bottom-color: var(--wp-admin-theme-color-darker-10) !important;
+      box-shadow: 0 1px 0 var(--wp-admin-theme-color-darker-10) !important;
+    }
+  }
+
+  &__email-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 2px;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    cursor: pointer;
+
+    &:hover,
+    &:active {
+      color: var(--wp-admin-theme-color-darker-10);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--wp-admin-theme-color);
+      outline-offset: 2px;
+    }
+  }
+
+  &__email {
+    overflow-wrap: anywhere;
+  }
+
+  &__options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  &__choice {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 14px;
+    border: 1px solid #dcdcde;
+    border-radius: 8px;
+    cursor: pointer;
+
+    input {
+      flex-shrink: 0;
+      margin: 2px 0 0;
+      accent-color: var(--wp-admin-theme-color);
+    }
+  }
+
+  &__choice-label {
+    color: #1d2327;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  &__error {
+    color: #b32d2e;
+    font-size: 12px;
+  }
+}

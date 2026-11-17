@@ -1,0 +1,132 @@
+/**
+ * Customer Portal Subscription Notes Styles
+ *
+ * @package ArraySubs
+ */
+
+.subscription-notes {
+  margin-top: 1.25rem;
+
+  h3 {
+    margin-bottom: 0.625rem;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+}
+
+.subscription-notes-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 900px;
+  overflow-y: auto;
+  background: #fff;
+}
+
+.subscription-note {
+  padding: 0.4375rem 0.625rem;
+  border-bottom: 1px solid #f0f0f0;
+  position: relative;
+  margin-bottom: 3px;
+  overflow-wrap: anywhere;
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &--system {
+    background-color: #f8f9fa;
+
+    &::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background-color: #2271b1;
+    }
+  }
+
+  &__content {
+    margin-bottom: 0.1875rem;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    color: #333;
+
+    p {
+      margin: 0 0 0.1875rem;
+      font-size: inherit;
+      line-height: inherit;
+
+      &:last-child {
+        margin-bottom: 0;
+      }
+    }
+
+    a {
+      color: #2271b1;
+      text-decoration: underline;
+
+      &:hover {
+        color: #135e96;
+      }
+    }
+
+    ul,
+    ol {
+      margin: 0.1875rem 0;
+      padding-left: 1.125rem;
+    }
+  }
+
+  &__meta {
+    display: flex;
+    align-items: center;
+    gap: 0.125rem 0.4375rem;
+    flex-wrap: wrap;
+    font-size: 0.6875rem;
+    line-height: 1.3;
+  }
+
+  &__author-name {
+    font-size: inherit;
+    color: #666;
+  }
+
+  &__author-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.0625rem 0.3125rem;
+    border-radius: 3px;
+    font-size: 0.625rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+
+    &--system {
+      background: #d5e5fa;
+      color: #1d4f91;
+    }
+
+    &--admin {
+      background: #e8e2ff;
+      color: #5b35b0;
+    }
+
+    &--customer {
+      background: #d1f3d9;
+      color: #006908;
+    }
+
+    &--gateway {
+      background: #e7f3ff;
+      color: #0a66c2;
+    }
+  }
+
+  &__date {
+    font-size: inherit;
+    color: #666;
+  }
+}

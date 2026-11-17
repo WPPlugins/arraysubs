@@ -1,0 +1,40 @@
+/**
+ * Ecommerce Restriction Frontend Styles
+ *
+ * Styles for the "Members Only" badge on shop loops and the
+ * restriction notice on single product pages when purchase
+ * is blocked by ecommerce rules.
+ *
+ * @package ArraySubs
+ * @since 1.10.0
+ */
+
+.arraysubs-ecommerce-restricted-notice {
+  margin: 16px 0;
+  padding: 14px 18px;
+  background: #fef3c7;
+  border: 1px solid #f59e0b;
+  border-radius: 4px;
+  color: #92400e;
+  font-size: 14px;
+  line-height: 1.5;
+
+  p {
+    margin: 0;
+  }
+}
+
+.arraysubs-ecommerce-restricted-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  background: #fbbf24;
+  color: #78350f;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  border-radius: 3px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+  vertical-align: middle;
+}

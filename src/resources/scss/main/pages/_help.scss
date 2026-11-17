@@ -1,0 +1,198 @@
+@use "../../admin-ui" as ui;
+
+.arraysubs-help {
+  @include ui.controls;
+
+  --arraysubs-help-surface: var(--wp-components-color-background, #fff);
+  --arraysubs-help-text: var(--wp-components-color-foreground, #1d2327);
+  --arraysubs-help-muted: var(--wp-components-color-gray-700, #646970);
+  --arraysubs-help-primary: var(--wp-admin-theme-color);
+  --arraysubs-help-primary-hover: var(--wp-admin-theme-color-darker-10);
+  --arraysubs-help-on-primary: var(--wp-components-color-white, #fff);
+
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: $spacing-md;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: $content-width-wide;
+
+  .as-fixed-width-buttons {
+    min-width: 200px;
+    text-align: left;
+  }
+
+  &__card {
+    @include ui.card;
+
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: $spacing-lg;
+  }
+
+  &__card--support {
+    grid-column: 1 / -1;
+  }
+
+  &__card--notifications {
+    grid-column: 1 / -1;
+  }
+
+  .arraysubs-plugin-notifications__choice {
+    @include ui.card($radius: var(--arraysubs-radius-md));
+  }
+
+  .arraysubs-plugin-notifications__email-action {
+    border-radius: var(--arraysubs-radius-xs);
+  }
+
+  &__notification-form {
+    width: 100%;
+    margin-top: $spacing-lg;
+  }
+
+  &__notification-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-top: $spacing-lg;
+
+    > span {
+      color: var(--arraysubs-help-muted);
+      font-size: 13px;
+    }
+  }
+
+  &__title {
+    margin: 0 0 10px;
+    color: var(--arraysubs-help-text);
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+
+  &__contact {
+    position: relative;
+    display: inline-block;
+    flex: 0 0 auto;
+    max-width: 100%;
+
+    > .button {
+      height: auto;
+      white-space: normal;
+    }
+  }
+
+  // The shared tooltip stylesheet loads with the Help route, after this file.
+  // Keep the feedback outside the button layout regardless of that load order.
+  &__contact > &__contact-tooltip[role="tooltip"][aria-label] {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+
+    &::before,
+    &::after {
+      opacity: 1;
+      pointer-events: none;
+    }
+
+    &::after {
+      width: max-content;
+      max-width: min(320px, calc(100vw - 48px));
+      white-space: normal;
+      overflow-wrap: anywhere;
+      text-align: center;
+    }
+  }
+
+  &__description {
+    max-width: 900px;
+    margin: 0;
+    color: var(--arraysubs-help-muted);
+    font-size: 14px;
+    line-height: 1.6;
+
+    + .arraysubs-help__description {
+      margin-top: $spacing-sm;
+    }
+  }
+
+  &__links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: auto;
+    padding-top: $spacing-lg;
+  }
+
+  &__link {
+    color: var(--arraysubs-help-primary);
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover,
+    &:focus {
+      color: var(--arraysubs-help-primary-hover);
+      text-decoration: underline;
+    }
+
+    &--button.button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-start;
+      text-align: left;
+      min-height: 36px;
+      margin: 0;
+      padding: 0 $spacing-md;
+      border-color: var(--arraysubs-help-primary);
+      border-radius: var(--arraysubs-radius-sm);
+      background: var(--arraysubs-help-surface);
+      color: var(--arraysubs-help-primary);
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 34px;
+      text-decoration: none;
+
+      &:hover,
+      &:focus {
+        border-color: var(--arraysubs-help-primary-hover);
+        color: var(--arraysubs-help-primary-hover);
+        text-decoration: none;
+      }
+    }
+
+    &--button.button.button-primary {
+      background: var(--arraysubs-help-primary);
+      color: var(--arraysubs-help-on-primary);
+
+      &:hover,
+      &:focus {
+        background: var(--arraysubs-help-primary-hover);
+        color: var(--arraysubs-help-on-primary);
+      }
+    }
+  }
+
+  @media (max-width: 782px) {
+    grid-template-columns: 1fr;
+
+    &__card {
+      padding: $spacing-md;
+    }
+
+    &__links {
+      align-items: stretch;
+      flex-direction: column;
+      width: 100%;
+      padding-top: $spacing-md;
+    }
+
+    &__link--button.button {
+      width: 100%;
+    }
+  }
+}

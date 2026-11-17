@@ -1,0 +1,14 @@
+.arraysubs-rule-message {
+  &__switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    font-weight: 500;
+
+    input:focus-visible + .arraysubs-rule-builder__toggle-slider {
+      outline: 2px solid var(--wp-admin-theme-color);
+      outline-offset: 2px;
+    }
+  }
+}
