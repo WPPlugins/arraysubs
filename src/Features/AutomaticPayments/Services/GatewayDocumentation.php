@@ -24,12 +24,12 @@ class GatewayDocumentation
      *
      * @var array<string, string>
      */
-    private const URLS = [
-        'arraysubs_paddle'       => Documentation::BASE_URL . 'payments/set-up-paddle-subscriptions/',
-        'arraysubs_paypal'       => Documentation::BASE_URL . 'payments/set-up-paypal-subscriptions/',
-        'arraysubs_stripe_setup' => Documentation::BASE_URL . 'payments/set-up-stripe-automatic-renewals/',
-        'stripe'                 => Documentation::BASE_URL . 'payments/set-up-stripe-automatic-renewals/',
-        'mollie'                 => Documentation::BASE_URL . 'payments/set-up-mollie-automatic-renewals/',
+    private const PATHS = [
+        'arraysubs_paddle'       => 'payments/set-up-paddle-subscriptions/',
+        'arraysubs_paypal'       => 'payments/set-up-paypal-subscriptions/',
+        'arraysubs_stripe_setup' => 'payments/set-up-stripe-automatic-renewals/',
+        'stripe'                 => 'payments/set-up-stripe-automatic-renewals/',
+        'mollie'                 => 'payments/set-up-mollie-automatic-renewals/',
     ];
 
     /**
@@ -40,7 +40,11 @@ class GatewayDocumentation
      */
     public static function getUrl(string $gateway_id): string
     {
-        $urls = (array) apply_filters('arraysubs_gateway_documentation_urls', self::URLS);
+        $urls = [];
+        foreach (self::PATHS as $id => $path) {
+            $urls[$id] = Documentation::url($path);
+        }
+        $urls = (array) apply_filters('arraysubs_gateway_documentation_urls', $urls);
         $urls = (array) apply_filters('arraysubspro_gateway_documentation_urls', $urls);
 
         return isset($urls[$gateway_id]) && is_string($urls[$gateway_id])

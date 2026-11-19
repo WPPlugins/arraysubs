@@ -9,7 +9,11 @@ defined('ABSPATH') || exit;
 /** Published translation pack metadata for the informational, English-only card. */
 final class TranslationCatalogs
 {
-    public const DOWNLOAD_URL = Documentation::BASE_URL . 'downloads/arraysubs-translations.zip';
+    /** Get the tracked translation-pack download URL. */
+    public static function downloadUrl(): string
+    {
+        return Documentation::url('downloads/arraysubs-translations.zip');
+    }
 
     // English locale catalogs are deliberately excluded. Names are not gettext strings.
     private const LANGUAGES = [

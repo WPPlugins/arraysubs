@@ -11,7 +11,7 @@ defined('ABSPATH') || exit;
  * Description: Manage WooCommerce subscriptions with Stripe automatic payments, subscription box builder, recurring billing, membership & content restriction.
  * Plugin URI: https://subscriptionplugin.pro/?utm_source=arraysubs-free&utm_medium=plugin&utm_campaign=plugins-list&utm_content=plugin-uri
  * Author: Emran
- * Version: 2.1.1
+ * Version: 2.1.2
  * Author URI: https://subscriptionplugin.pro/?utm_source=arraysubs-free&utm_medium=plugin&utm_campaign=plugins-list&utm_content=author-uri
  * License: GPLv3 or later
  * License URI: https://www.gnu.org/licenses/gpl-3.0.html
@@ -28,7 +28,7 @@ defined('ABSPATH') || exit;
 
 // define version constant 
 if (!defined('ARRAYSUBS_VERSION')) {
-	define('ARRAYSUBS_VERSION', '2.1.1');
+	define('ARRAYSUBS_VERSION', '2.1.2');
 }
 
 // plugin prefix constant

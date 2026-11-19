@@ -64,6 +64,17 @@ final class PluginOffboarding
         return is_string($email) && is_email($email) ? sanitize_email($email) : '';
     }
 
+    /** Build the contact link for the product the administrator is managing. */
+    private static function contactUrl(string $slug): string
+    {
+        return esc_url_raw(add_query_arg([
+            'utm_source'   => 'arraysubspro' === $slug ? 'arraysubs-pro' : 'arraysubs-free',
+            'utm_medium'   => 'plugin',
+            'utm_campaign' => 'offboarding',
+            'utm_content'  => 'deactivation-modal',
+        ], 'https://subscriptionplugin.pro/contact/'));
+    }
+
     public static function enqueueAssets(string $hook): void
     {
         if ('plugins.php' !== $hook || !current_user_can('activate_plugins')) {
@@ -89,18 +100,13 @@ final class PluginOffboarding
                 'file' => plugin_basename($plugin['file']),
                 'name' => $plugin['name'],
                 'nonce' => wp_create_nonce('arraysubs_offboarding_' . $slug),
+                'contactUrl' => self::contactUrl($slug),
             ];
         }
         wp_add_inline_script('arraysubs-offboarding', 'window.arraySubsOffboarding = ' . wp_json_encode([
             'plugins' => $plugins,
             'reasons' => self::reasons(),
             'ajaxUrl' => admin_url('admin-ajax.php'),
-            'contactUrl' => esc_url_raw(add_query_arg([
-                'utm_source' => 'arraysubs-free',
-                'utm_medium' => 'plugin',
-                'utm_campaign' => 'offboarding',
-                'utm_content' => 'deactivation-modal',
-            ], 'https://subscriptionplugin.pro/contact/')),
         ]) . ';', 'before');
     }
 
@@ -177,6 +183,96 @@ final class PluginOffboarding
         return substr($text, 0, $offset);
     }
 
+    /** Report the first real activation when lifecycle tracking has recorded one. */
+    private static function firstActivatedAt(array $plugin): ?string
+    {
+        $timestamp = get_option($plugin['slug'] . '_first_activated_at', 0);
+        if (!is_numeric($timestamp) || (int) $timestamp <= 0) {
+            return null;
+        }
+
+        return gmdate('Y-m-d\TH:i:s\Z', (int) $timestamp);
+    }
+
+    /**
+     * Capture the installed WordPress plugin inventory at deactivation time.
+     *
+     * The regular Plugins screen, must-use plugins, and drop-ins can all affect
+     * a site's behavior, so distinguish their states in the report.
+     */
+    private static function installedPlugins(): array
+    {
+        if (!function_exists('get_plugins')) {
+            $plugin_functions = ABSPATH . 'wp-admin/includes/plugin.php';
+            if (is_readable($plugin_functions)) {
+                require_once $plugin_functions;
+            }
+        }
+
+        if (!function_exists('get_plugins')) {
+            return [];
+        }
+
+        $active = get_option('active_plugins', []);
+        $active = is_array($active)
+            ? array_fill_keys(array_filter($active, 'is_string'), true)
+            : [];
+        $network_active = is_multisite() ? get_site_option('active_sitewide_plugins', []) : [];
+        $network_active = is_array($network_active) ? $network_active : [];
+        $plugins = [];
+
+        foreach (get_plugins() as $file => $data) {
+            if (!is_string($file) || !is_array($data)) {
+                continue;
+            }
+            $status = isset($network_active[$file]) ? 'network_active'
+                : (isset($active[$file]) ? 'active' : 'inactive');
+            self::addInstalledPlugin($plugins, $file, $data, $status);
+        }
+
+        if (function_exists('get_mu_plugins')) {
+            foreach (get_mu_plugins() as $file => $data) {
+                if (is_string($file) && is_array($data)) {
+                    self::addInstalledPlugin($plugins, $file, $data, 'must_use');
+                }
+            }
+        }
+
+        if (function_exists('get_dropins')) {
+            foreach (get_dropins() as $file => $data) {
+                if (is_string($file) && is_array($data)) {
+                    self::addInstalledPlugin($plugins, $file, $data, 'drop_in');
+                }
+            }
+        }
+
+        ksort($plugins, SORT_NATURAL | SORT_FLAG_CASE);
+
+        return array_values($plugins);
+    }
+
+    /** Add a compact, display-safe inventory item keyed by its WordPress scope and file. */
+    private static function addInstalledPlugin(array &$plugins, string $file, array $data, string $status): void
+    {
+        $file = self::installedPluginText($file);
+        if ('' === $file) {
+            return;
+        }
+
+        $name = self::installedPluginText($data['Name'] ?? '');
+        $plugins[$status . ':' . $file] = [
+            'file' => $file,
+            'name' => '' === $name ? $file : $name,
+            'version' => self::installedPluginText($data['Version'] ?? ''),
+            'status' => $status,
+        ];
+    }
+
+    private static function installedPluginText($value): string
+    {
+        return trim(str_replace(["\r", "\n", "\0"], ' ', wp_strip_all_tags((string) $value)));
+    }
+
     private static function payload(array $plugin, string $type, bool $feedback): array
     {
         $selected = $feedback && isset($_POST['reasons']) && is_array($_POST['reasons'])
@@ -187,7 +283,7 @@ final class PluginOffboarding
             ? sanitize_textarea_field(wp_unslash($_POST['other_reason'])) : '';
         $other = self::limitFeedbackText($other);
         $email = call_user_func($plugin['email']);
-        return [
+        $payload = [
             'event_id' => wp_generate_uuid4(),
             'plugin_slug' => $plugin['slug'],
             'plugin_version' => $plugin['version'],
@@ -198,5 +294,12 @@ final class PluginOffboarding
             'site_url' => home_url('/'),
             'occurred_at' => gmdate('Y-m-d\TH:i:s\Z'),
         ];
+
+        if ('deactivated' === $type) {
+            $payload['first_activated_at'] = self::firstActivatedAt($plugin);
+            $payload['installed_plugins'] = self::installedPlugins();
+        }
+
+        return $payload;
     }
 }

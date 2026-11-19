@@ -3,7 +3,7 @@ Contributors: emranio
 Tags: woocommerce subscriptions, subscription, recurring billing, content restriction, membership
 Requires at least: 6.6
 Tested up to: 7.1
-Stable tag: 2.1.1
+Stable tag: 2.1.2
 Requires PHP: 8.1
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
@@ -18,7 +18,7 @@ Supports lifetime subscriptions for WooCommerce – you can add a "Lifetime/One-
 
 Start with simple and variable subscriptions, a customer portal, member access rules and store management tools in the free plugin. ArraySubs Pro adds retention offers, advanced reports, account customization and other premium workflows as your store grows.
 
-[Visit ArraySubs](https://subscriptionplugin.pro/?utm_source=arraysubs-free&utm_medium=readme&utm_campaign=plugin-readme&utm_content=intro) | [User Guides & Documentation](https://subscriptionplugin.pro/docs/)
+[Visit ArraySubs](https://subscriptionplugin.pro/?utm_source=arraysubs-free&utm_medium=readme&utm_campaign=plugin-readme&utm_content=intro) | [User Guides & Documentation](https://subscriptionplugin.pro/docs/?utm_source=arraysubs-free&utm_medium=readme&utm_campaign=plugin-readme&utm_content=intro-documentation)
 
 = Free Automatic Payments: Stripe, PayPal, Paddle and Mollie =
 
@@ -247,6 +247,9 @@ Pro adds Store Credit, Checkout Page Builder, Feature Manager, Subscription Bund
 32. Activity audit logs with author, entity and date filters (Pro)
 
 == Changelog ==
+
+= v2.1.2 - 20 november, 2026 =
+* Added: AI "ask anything" for quick guide.
 
 = v2.1.1 - 16 november, 2026 =
 * Improved: Refreshed admin styling throughout ArraySubs.
@@ -595,6 +598,6 @@ Pro adds Store Credit, Checkout Page Builder, Feature Manager, Subscription Bund
 
 == Support ==
 
-For setup help, feature guides, and troubleshooting, visit the [ArraySubs User Guides](https://subscriptionplugin.pro/docs/).
+For setup help, feature guides, and troubleshooting, visit the [ArraySubs User Guides](https://subscriptionplugin.pro/docs/?utm_source=arraysubs-free&utm_medium=readme&utm_campaign=plugin-readme&utm_content=support-documentation).
 
 For product information, visit [ArraySubs](https://subscriptionplugin.pro/?utm_source=arraysubs-free&utm_medium=readme&utm_campaign=plugin-readme&utm_content=support).

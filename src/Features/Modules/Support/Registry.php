@@ -234,7 +234,7 @@ final class Registry
                 'icon'        => 'Languages',
                 'badge'       => ['label' => 'Core', 'tone' => 'core'],
                 'toggleable'  => false,
-                'configure_url' => TranslationCatalogs::DOWNLOAD_URL,
+                'configure_url' => TranslationCatalogs::downloadUrl(),
                 'configure_label' => 'Download Translations',
                 'docs_url'    => Documentation::url('modules-and-settings/install-translations/'),
                 'order'       => 0,

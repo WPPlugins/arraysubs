@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv3 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: ArraySubs - Subscriptions for WooCommerce Recurring Payments with Membership Content Restriction 2.1.1\n"
+"Project-Id-Version: ArraySubs - Subscriptions for WooCommerce Recurring Payments with Membership Content Restriction 2.1.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/arraysubs\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-17T08:29:48+00:00\n"
+"POT-Creation-Date: 2026-11-19T21:12:32+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: arraysubs\n"
@@ -18974,12 +18974,12 @@ msgstr ""
 msgid "Something else."
 msgstr ""
 
-#: src/Supports/PluginOffboarding.php:114
+#: src/Supports/PluginOffboarding.php:120
 msgid "You cannot manage this plugin."
 msgstr ""
 
 #: public/build/admin/offboarding.js:1
-#: src/Supports/PluginOffboarding.php:135
+#: src/Supports/PluginOffboarding.php:141
 msgid "Could not save your feedback. You can still contact us in the new tab."
 msgstr ""
 
@@ -19385,6 +19385,58 @@ msgstr ""
 #: public/build/admin/post-restriction-gutenberg.js:1
 #: public/build/default-src_resources_libs_confirm-dialog_SpinnerButton_jsx-src_resources_libs_data-list_inde-65acd9.chunk.js:1
 msgid "Apply"
+msgstr ""
+
+#: public/build/admin/mainadmin.js:1
+msgid "Keep your question under 2,000 characters."
+msgstr ""
+
+#: public/build/admin/mainadmin.js:1
+msgid "Write your question first."
+msgstr ""
+
+#: public/build/admin/mainadmin.js:1
+msgid "Ask ChatGPT or Claude"
+msgstr ""
+
+#: public/build/admin/mainadmin.js:1
+msgid "Fast, Accurate, Free"
+msgstr ""
+
+#: public/build/admin/mainadmin.js:1
+msgid "Close assistant dialog"
+msgstr ""
+
+#: public/build/admin/mainadmin.js:1
+msgid "Need an urgent answer?"
+msgstr ""
+
+#: public/build/admin/mainadmin.js:1
+msgid "Want to know if "
+msgstr ""
+
+#: public/build/admin/mainadmin.js:1
+msgid "ArraySubs meets your requirements, or need a step-by-step guide"
+msgstr ""
+
+#: public/build/admin/mainadmin.js:1
+msgid " to get set up quickly? Ask "
+msgstr ""
+
+#: public/build/admin/mainadmin.js:1
+msgid "ChatGPT or Claude"
+msgstr ""
+
+#: public/build/admin/mainadmin.js:1
+msgid " now. We'll include the official user guide to help them give accurate answers."
+msgstr ""
+
+#: public/build/admin/mainadmin.js:1
+msgid "What would you like to know?"
+msgstr ""
+
+#: public/build/admin/mainadmin.js:1
+msgid "Ask"
 msgstr ""
 
 #: public/build/src_resources_pages_SubscriptionDetail_jsx-src_resources_libs_confirm-dialog_confirm-dialog_s-31d828.chunk.js:1
@@ -20112,6 +20164,10 @@ msgstr ""
 
 #: public/build/admin/mainadmin.js:1
 msgid "Browse all docs"
+msgstr ""
+
+#: public/build/admin/mainadmin.js:1
+msgid "Ask Anything"
 msgstr ""
 
 #. translators: %s: export column group name, e.g. "Shipping Address"

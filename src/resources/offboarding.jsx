@@ -87,7 +87,7 @@ const Offboarding = () => {
     setBusy("help");
     // Open synchronously in the click gesture; the portal request never gates
     // access to the contact page or deactivates the plugin.
-    window.open(config.contactUrl, "_blank", "noopener,noreferrer");
+    window.open(request.contactUrl, "_blank", "noopener,noreferrer");
     const data = fields();
     data.set("action", "arraysubs_offboarding_help");
     const controller = new AbortController();
