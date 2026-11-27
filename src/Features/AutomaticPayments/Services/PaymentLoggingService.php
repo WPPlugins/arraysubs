@@ -15,6 +15,7 @@ namespace ArraySubs\Features\AutomaticPayments\Services;
 defined('ABSPATH') || exit;
 
 use ArraySubs\Supports\GatewayMetaStore;
+use ArraySubs\Features\AutomaticPayments\Gateways\Stripe\StripeDelegate;
 
 /**
  * Payment Logging Service
@@ -252,8 +253,8 @@ class PaymentLoggingService
             || 'yes' !== (string) $order->get_meta('_is_renewal_order', true)
             || $subscription_id !== absint($order->get_meta('_subscription_id', true))
             || $order_id !== absint(get_post_meta($subscription_id, '_pending_renewal_order_id', true))
-            || 'stripe' !== sanitize_key((string) get_post_meta($subscription_id, '_payment_gateway', true))
-            || 'stripe' !== sanitize_key((string) $order->get_payment_method())
+            || ! StripeDelegate::ownsGatewayId((string) get_post_meta($subscription_id, '_payment_gateway', true))
+            || ! StripeDelegate::ownsGatewayId((string) $order->get_payment_method())
             || 'stripe' !== sanitize_key((string) $order->get_meta('_payment_gateway', true))
             || 'stripe' !== sanitize_key((string) $order->get_meta(ChargeAttemptGuard::META_ATTEMPT_GATEWAY, true))
             || ! arraysubs_subscription_matches_order_customer($order, $subscription_id)

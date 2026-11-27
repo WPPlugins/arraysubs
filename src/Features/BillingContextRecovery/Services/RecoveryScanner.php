@@ -69,13 +69,27 @@ class RecoveryScanner
      */
     public static function automaticGatewaySlugs(): array
     {
-        $slugs = [];
+        $slugs    = [];
+        $gateways = GatewayRegistry::getAll();
 
-        foreach (GatewayRegistry::getAll() as $slug => $gateway) {
+        foreach ($gateways as $slug => $gateway) {
             $slug = sanitize_key((string) $slug);
 
             if ('' !== $slug) {
                 $slugs[] = $slug;
+            }
+        }
+
+        // A subscription written before its delegate recognised the host
+        // sub-gateway on the checkout order (`stripe_sepa_debit`, …) still
+        // carries that raw ID and no credential at all: the most damaged
+        // shape there is. Include every alias of a delegate that can repair.
+        foreach (GatewayRegistry::getAliasMap() as $alias => $canonical) {
+            $alias    = sanitize_key((string) $alias);
+            $delegate = $gateways[$canonical] ?? null;
+
+            if ('' !== $alias && is_object($delegate) && method_exists($delegate, 'recoveryVerifyRenewalBinding')) {
+                $slugs[] = $alias;
             }
         }
 

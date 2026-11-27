@@ -295,6 +295,7 @@ class Boot
         return [
             'version' => ARRAYSUBS_VERSION,
             'appTitle' => esc_html__('ArraySubs', 'arraysubs'),
+            'websiteUrl' => esc_url_raw(Config::get('plugin.website_url')),
             'documentationUrl' => Supports\Documentation::url(),
             'defaultLocale' => get_locale() ?: 'en_US',
             // get wp timezone and format

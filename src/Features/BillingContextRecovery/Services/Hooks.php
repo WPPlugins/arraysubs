@@ -46,7 +46,6 @@ class Hooks
             2
         );
 
-        add_action('admin_notices', [RecoveryNotice::class, 'render']);
         add_action('admin_post_arraysubs_dismiss_recovery_notice', [RecoveryNotice::class, 'handleDismissal']);
     }
 }

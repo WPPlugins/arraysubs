@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { createInterpolateElement } from "@wordpress/element";
 import { __, sprintf } from "@wordpress/i18n";
 import Modal from "@libs/modal";
 import SpinnerButton from "@libs/confirm-dialog/SpinnerButton";
@@ -8,6 +9,50 @@ import "@libs/toast/toast.scss";
 import "./scss/offboarding.scss";
 
 const config = window.arraySubsOffboarding;
+const plugin = config?.plugin;
+
+const supportMessages = {
+  default: __(
+    /* translators: Keep the <strong> tags around the emphasized words. */
+    "What would you like to build with ArraySubs? We'd be happy to <strong>walk you through setup</strong> or record a <strong>personalized video</strong> for your site.",
+    "arraysubs",
+  ),
+  missing_feature: __(
+    /* translators: Keep the <strong> tags around the emphasized words. */
+    "Tell us about the <strong>feature you're looking for</strong> and what you need it to do. We'll check what's possible in ArraySubs and help you find a way forward.",
+    "arraysubs",
+  ),
+  not_working: __(
+    /* translators: Keep the <strong> tags around the emphasized words. */
+    "Tell us <strong>what broke and where you saw it</strong>. We'd be happy to look into it with you and help you get things working.",
+    "arraysubs",
+  ),
+  found_alternative: __(
+    /* translators: Keep the <strong> tags around the emphasized words. */
+    "What made the other option a better fit? Tell us about the <strong>workflow that matters to you</strong> and we'll see how ArraySubs could help.",
+    "arraysubs",
+  ),
+  cannot_find_settings: __(
+    /* translators: Keep the <strong> tags around the emphasized words. */
+    "Tell us <strong>what you're trying to set up</strong>. We can point you to the right settings and walk you through them <strong>step by step</strong>.",
+    "arraysubs",
+  ),
+  needs_improvement: __(
+    /* translators: Keep the <strong> tags around the emphasized words. */
+    "Tell us <strong>what slowed you down</strong> and how you expected it to work. Your feedback helps us improve, and we can help you with the task you were trying to finish.",
+    "arraysubs",
+  ),
+  getting_started: __(
+    /* translators: Keep the <strong> tags around the emphasized words. */
+    "What would you like to do with <strong>subscriptions, memberships, or recurring payments</strong>? We can guide you step by step, record a video for your site, or <strong>help you set it up</strong>.",
+    "arraysubs",
+  ),
+  other: __(
+    /* translators: Keep the <strong> tags around the emphasized words. */
+    "We'd like to hear <strong>what got in your way</strong>. Share as much as you'd like and let us know how we can help.",
+    "arraysubs",
+  ),
+};
 
 // Generate a fresh receipt per dialog, retaining it for retries within that dialog.
 const eventId = () => {
@@ -31,8 +76,7 @@ const Offboarding = () => {
       const link = event.target.closest("a");
       if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const row = link.closest("tr[data-plugin]");
-      const plugin = config.plugins.find((item) => item.file === row?.dataset.plugin);
-      if (!plugin) return;
+      if (row?.dataset.plugin !== plugin.file) return;
       const url = new URL(link.href, window.location.href);
       if (url.origin !== window.location.origin || url.searchParams.get("action") !== "deactivate"
         || url.searchParams.get("plugin") !== plugin.file) return;
@@ -40,7 +84,7 @@ const Offboarding = () => {
       if (submitting.current) return;
       setReasons([]);
       setOther("");
-      setRequest({ ...plugin, eventId: eventId(), url: link.href });
+      setRequest({ eventId: eventId(), url: link.href });
     };
     document.addEventListener("click", open);
     return () => document.removeEventListener("click", open);
@@ -52,8 +96,8 @@ const Offboarding = () => {
 
   const fields = () => {
     const data = new FormData();
-    data.set("plugin_slug", request.slug);
-    data.set("offboarding_nonce", request.nonce);
+    data.set("plugin_slug", plugin.slug);
+    data.set("offboarding_nonce", plugin.nonce);
     data.set("event_id", request.eventId);
     reasons.forEach((reason) => data.append("reasons[]", reason));
     data.set("other_reason", reasons.includes("other") ? other : "");
@@ -87,7 +131,7 @@ const Offboarding = () => {
     setBusy("help");
     // Open synchronously in the click gesture; the portal request never gates
     // access to the contact page or deactivates the plugin.
-    window.open(request.contactUrl, "_blank", "noopener,noreferrer");
+    window.open(plugin.contactUrl, "_blank", "noopener,noreferrer");
     const data = fields();
     data.set("action", "arraysubs_offboarding_help");
     const controller = new AbortController();
@@ -125,10 +169,10 @@ const Offboarding = () => {
         isOpen={Boolean(request)}
         onClose={close}
         size="md"
-        title={request ? sprintf(
+        title={sprintf(
           /* translators: %s: plugin name. */
-          __("Before you deactivate %s", "arraysubs"), request.name,
-        ) : ""}
+          __("Before you deactivate %s", "arraysubs"), "ArraySubs",
+        )}
         className="arraysubs-offboarding-modal"
         closeOnBackdrop={!busy}
         closeOnEsc={!busy}
@@ -142,8 +186,11 @@ const Offboarding = () => {
                 <input
                   type="checkbox"
                   checked={reasons.includes(key)}
-                  onChange={(event) => setReasons((current) => event.target.checked
-                    ? [...current, key] : current.filter((reason) => reason !== key))}
+                  onChange={(event) => {
+                    const { checked } = event.target;
+                    setReasons((current) => checked
+                      ? [...current, key] : current.filter((reason) => reason !== key));
+                  }}
                 />
                 <span>{label}</span>
               </label>
@@ -155,8 +202,11 @@ const Offboarding = () => {
               </label>
             )}
           </fieldset>
-          <p className="arraysubs-offboarding__disclosure">
-            {__("Either action shares your reasons, saved notification email (if available), website URL and plugin details with ArrayHash. Get Help Directly opens our contact page in a new tab and keeps the plugin active.", "arraysubs")}
+          <p className="arraysubs-offboarding__message" role="status" aria-atomic="true">
+            {createInterpolateElement(
+              supportMessages[reasons[reasons.length - 1]] ?? supportMessages.default,
+              { strong: <strong /> },
+            )}
           </p>
           <div className="arraysubs-offboarding__actions">
             <SpinnerButton
@@ -187,7 +237,7 @@ const Offboarding = () => {
   );
 };
 
-if (config?.plugins?.length) {
+if (plugin) {
   const host = document.createElement("div");
   host.id = "arraysubs-offboarding-host";
   document.body.appendChild(host);

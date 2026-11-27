@@ -543,7 +543,11 @@ trait StripeRenewalPaymentTrait
             || ! in_array($subscription_id, $linked_ids, true)
             || ($amount > 0 && [$subscription_id] !== $owner_ids)
             || ! $customer_matches
-            || self::GATEWAY_SLUG !== (string) $order->get_payment_method()
+            // A renewal created before the subscription was canonicalised, or
+            // one the customer re-stamped on the Pay page with a `stripe_<type>`
+            // sub-gateway, is still this delegate's renewal; prepareRenewalOrderMeta()
+            // re-stamps it to `stripe` before the charge.
+            || ! self::ownsGatewayId((string) $order->get_payment_method())
             || $amount < 0
             || $order->has_status(['cancelled', 'refunded'])
         ) {
@@ -587,7 +591,7 @@ trait StripeRenewalPaymentTrait
     public function publishRetryConfigForSubscription(array $config, int $subscription_id): array
     {
         $slug = (string) get_post_meta($subscription_id, '_payment_gateway', true);
-        return self::GATEWAY_SLUG === $slug ? array_merge($config, $this->getRetryConfig()) : $config;
+        return self::ownsGatewayId($slug) ? array_merge($config, $this->getRetryConfig()) : $config;
     }
 
     public function verifyRecentChargeForOrder(int $subscription_id, \WC_Order $order, array $context = []): array
@@ -1001,7 +1005,7 @@ trait StripeRenewalPaymentTrait
     private function ensureStripeChargeTransactionForOrder(\WC_Order $order): string
     {
         $transaction_id = (string) $order->get_transaction_id();
-        if (str_starts_with($transaction_id, 'ch_')) {
+        if (self::isStripeChargeId($transaction_id)) {
             if ('' === (string) $order->get_meta('_stripe_charge_id', true)) {
                 $order->update_meta_data('_stripe_charge_id', sanitize_text_field($transaction_id));
             }
@@ -1013,7 +1017,7 @@ trait StripeRenewalPaymentTrait
         }
 
         $stored_charge_id = (string) $order->get_meta('_stripe_charge_id', true);
-        if (str_starts_with($stored_charge_id, 'ch_')) {
+        if (self::isStripeChargeId($stored_charge_id)) {
             $order->set_transaction_id(sanitize_text_field($stored_charge_id));
             $order->update_meta_data('_stripe_charge_captured', 'yes');
             $order->update_meta_data('_last_gateway_transaction_id', sanitize_text_field($stored_charge_id));
@@ -1058,19 +1062,31 @@ trait StripeRenewalPaymentTrait
     {
         $latest_charge = $intent['latest_charge'] ?? '';
 
-        if (is_string($latest_charge) && str_starts_with($latest_charge, 'ch_')) {
+        if (is_string($latest_charge) && self::isStripeChargeId($latest_charge)) {
             return sanitize_text_field($latest_charge);
         }
 
-        if (is_array($latest_charge) && isset($latest_charge['id']) && str_starts_with((string) $latest_charge['id'], 'ch_')) {
+        if (is_array($latest_charge) && isset($latest_charge['id']) && self::isStripeChargeId((string) $latest_charge['id'])) {
             return sanitize_text_field((string) $latest_charge['id']);
         }
 
         $charge = $intent['charges']['data'][0] ?? null;
-        if (is_array($charge) && isset($charge['id']) && str_starts_with((string) $charge['id'], 'ch_')) {
+        if (is_array($charge) && isset($charge['id']) && self::isStripeChargeId((string) $charge['id'])) {
             return sanitize_text_field((string) $charge['id']);
         }
 
         return '';
+    }
+
+    /**
+     * Whether a value is a Stripe charge ID: a card charge (`ch_`) or a bank
+     * debit (`py_`, as SEPA Direct Debit and ACH charges are reported).
+     *
+     * @param string $value Candidate ID.
+     * @return bool
+     */
+    private static function isStripeChargeId(string $value): bool
+    {
+        return 1 === preg_match('/^(?:ch|py)_[A-Za-z0-9_\-]+$/D', $value);
     }
 }

@@ -338,7 +338,7 @@ class PostRestriction
             'statuses'       => $this->statusOptions(),
             'roles'          => $this->roleOptions(),
             'defaults'       => PostRestrictionConfig::defaults(),
-            'defaultMessage' => wp_strip_all_tags(arraysubs_resolve_restricted_message()),
+            'defaultMessage' => wp_strip_all_tags(arraysubs_resolve_restricted_message('', 0)),
             'contentGateUrl' => esc_url_raw(arraysubs_get_content_gate_admin_url('default-message')),
         ];
     }

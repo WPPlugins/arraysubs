@@ -336,6 +336,9 @@ class StripeWebhookProvisioner
             // payment_method.attached only refreshes an already bound card.
             'payment_method.attached',
             'customer.updated',
+            // A bank-debit mandate (SEPA Direct Debit, …) revoked or expired
+            // at Stripe: the bound method can no longer be debited.
+            'mandate.updated',
         ];
     }
 

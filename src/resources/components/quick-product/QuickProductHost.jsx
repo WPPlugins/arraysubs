@@ -16,6 +16,10 @@ export default function QuickProductHost() {
   }, []);
 
   if (!open) return null;
+  return <QuickProductModal {...open} onClose={() => setOpen(null)} />;
+}
+
+export function QuickProductModal({ subscriptionOnly, productType, onClose }) {
   return (
     <Suspense
       fallback={
@@ -25,7 +29,7 @@ export default function QuickProductHost() {
           contentMaxWidth={1200}
           className="arraysubs-quick-product arraysubs-quick-product--refreshed"
           title={__("Create subscription plan", "arraysubs")}
-          onClose={() => setOpen(null)}
+          onClose={onClose}
         >
           <div className="arraysubs-quick-product__body">
             <p role="status">{__("Loading product creator…", "arraysubs")}</p>
@@ -34,9 +38,9 @@ export default function QuickProductHost() {
       }
     >
       <QuickProductWizard
-        subscriptionOnly={open.subscriptionOnly}
-        productType={open.productType}
-        onClose={() => setOpen(null)}
+        subscriptionOnly={subscriptionOnly}
+        productType={productType}
+        onClose={onClose}
       />
     </Suspense>
   );

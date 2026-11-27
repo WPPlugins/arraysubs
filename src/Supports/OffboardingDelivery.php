@@ -4,7 +4,7 @@ namespace ArraySubs\Supports;
 
 defined('ABSPATH') || exit;
 
-/** Durable, independently keyed offboarding receipts shared by registered plugins. */
+/** Durable delivery of ArraySubs offboarding receipts. */
 final class OffboardingDelivery
 {
     private const PREFIX = 'arraysubs_offboarding_pending_';
@@ -22,7 +22,7 @@ final class OffboardingDelivery
         return self::deliver($key);
     }
 
-    /** Runs only while a registered plugin is loaded, including after reactivation. */
+    /** Runs while ArraySubs is loaded, including after reactivation. */
     public static function recover(): void
     {
         if (!is_admin() || wp_doing_ajax()) {
@@ -54,7 +54,8 @@ final class OffboardingDelivery
     private static function deliver(string $key): bool
     {
         $record = get_option($key);
-        if (!is_array($record) || !is_array($record['payload'] ?? null)) {
+        if (!is_array($record) || !is_array($record['payload'] ?? null)
+            || PluginOffboarding::SLUG !== ($record['payload']['plugin_slug'] ?? '')) {
             return false;
         }
         if ((int) ($record['retry_at'] ?? 0) > time()) {

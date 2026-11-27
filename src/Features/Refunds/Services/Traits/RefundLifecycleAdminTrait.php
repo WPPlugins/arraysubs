@@ -208,7 +208,7 @@ trait RefundLifecycleAdminTrait
                 <a href="<?php echo esc_url(admin_url('admin.php?page=arraysubs-mainadmin#/subscriptions/detail/' . $subscription_id)); ?>">
                     #<?php echo esc_html($subscription_id); ?>
                 </a>
-                (<?php echo esc_html($subscription->post_status); ?>)
+                (<?php echo esc_html(arraysubs_get_status_label((string) $subscription->post_status)); ?>)
             </p>
             <?php
             $total_refunded = get_post_meta($subscription_id, '_total_refunded', true);

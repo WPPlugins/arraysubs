@@ -12,6 +12,7 @@
 
 namespace ArraySubs\Features\MainAdmin\Services;
 
+use ArraySubs\Features\BillingContextRecovery\Services\RecoveryNotice;
 use ArraySubs\Features\EasySetup\Services\PluginNotificationSettings;
 use ArraySubs\Features\MainAdmin\REST\LicenseController;
 use ArraySubs\Features\Modules\Support\Registry as ModuleRegistry;
@@ -25,6 +26,8 @@ if (! defined('ABSPATH')) {
 
 class Hooks
 {
+    private const EXTERNAL_MENU_LINK_CLASS = 'arraysubs-external-menu-link';
+
     public static $loadable = true;
 
     private string $capability = 'manage_woocommerce';
@@ -39,9 +42,31 @@ class Hooks
     public function __construct()
     {
         add_action('admin_menu', [$this, 'registerMenu']);
+        add_action('admin_notices', [$this, 'renderBillingNotices']);
 
         add_action('admin_enqueue_scripts', [$this, 'enqueueMenuIconStyles']);
         add_action('admin_enqueue_scripts', [$this, 'enqueueAssets'], 100);
+    }
+
+    /**
+     * Show billing notices on Site Health Status and WooCommerce Scheduled Actions.
+     */
+    public function renderBillingNotices(): void
+    {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display-only screen detection.
+        $page = isset($_GET['page']) ? sanitize_key(wp_unslash($_GET['page'])) : '';
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display-only tab detection.
+        $tab = isset($_GET['tab']) ? sanitize_key(wp_unslash($_GET['tab'])) : '';
+        $screen = get_current_screen();
+
+        $show_notices = ($screen instanceof \WP_Screen && 'site-health' === $screen->id)
+            ? '' === $tab
+            : 'wc-status' === $page && 'action-scheduler' === $tab;
+
+        if ($show_notices) {
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Both renderers return escaped notice markup.
+            echo CronHealthMonitor::getAdminNoticeHtml(), RecoveryNotice::getAdminNoticeHtml();
+        }
     }
 
     /**
@@ -146,6 +171,8 @@ class Hooks
 
         // Pass menu config to JavaScript
         $json_flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
+        $gateway_health_fragment = '#/renewal-flow/gateway-logs';
+        $gateway_health_url = admin_url('admin.php?page=' . $this->menu_slug . $gateway_health_fragment);
 
         wp_add_inline_script(
             'arraysubs-mainadmin',
@@ -153,8 +180,9 @@ class Hooks
                 'items' => MenuConfig::getMenuItems(),
             ], $json_flags) . ';' .
                 'window.arraySubs.shortcodes = ' . wp_json_encode($this->getShortcodeRegistry(), $json_flags) . ';' .
-                'window.arraySubs.cronHealthNotice = ' . wp_json_encode(
-                    CronHealthMonitor::getAdminNoticeHtml('#/renewal-flow/gateway-logs'),
+                'window.arraySubs.billingNotices = ' . wp_json_encode(
+                    CronHealthMonitor::getAdminNoticeHtml($gateway_health_fragment) .
+                        RecoveryNotice::getAdminNoticeHtml($gateway_health_url),
                     $json_flags
                 ) . ';' .
                 'window.arraySubs.emails = ' . wp_json_encode($this->getEmailRegistry(), $json_flags) . ';' .
@@ -162,8 +190,8 @@ class Hooks
                     apply_filters('arraysubs_general_settings_button_text_fields', []),
                     $json_flags
                 ) . ';' .
+                'window.arraySubs.showProOffer = ' . wp_json_encode(!LicenseController::status(), $json_flags) . ';' .
                 'window.arraySubs.easySetup = ' . wp_json_encode([
-                    'showProTrial'                             => !defined('ARRAYSUBSPRO_VERSION') && !LicenseController::status(),
                     'hasMultiplePublishedSubscriptionProducts' => arraysubs_has_multiple_published_subscription_products(),
                     'adminName'                                => PluginNotificationSettings::getCurrentAdminName(),
                     'adminEmail'                               => arraysubs_get_admin_email(),
@@ -268,6 +296,8 @@ class Hooks
      */
     public function registerMenu(): void
     {
+        global $submenu;
+
         add_menu_page(
             esc_html__('Dashboard', 'arraysubs'),
             esc_html__('ArraySubs', 'arraysubs'),
@@ -284,6 +314,23 @@ class Hooks
             $item_visibility = isset($item['visiblity']) ? (int) $item['visiblity'] : 1;
 
             if (0 === $item_visibility) {
+                continue;
+            }
+
+            if (isset($item['url'])) {
+                if (current_user_can($this->capability)) {
+                    $title = esc_html($item['title']);
+                    $item_class = sanitize_html_class('arraysubs-menu-link-' . $item['id']);
+                    // WordPress renders submenu URLs directly when no page callback is registered.
+                    $submenu[$this->menu_slug][] = [
+                        $title . ' <span class="screen-reader-text">' . esc_html__('(opens in a new tab)', 'arraysubs') . '</span>',
+                        $this->capability,
+                        esc_url($item['url']),
+                        $title,
+                        self::EXTERNAL_MENU_LINK_CLASS . ' ' . $item_class,
+                    ];
+                    add_action('admin_footer', [$this, 'setExternalMenuLinkTargets']);
+                }
                 continue;
             }
 
@@ -312,6 +359,22 @@ class Hooks
 
         // Remove the duplicate first submenu created by add_menu_page
         remove_submenu_page($this->menu_slug, $this->menu_slug);
+    }
+
+    /**
+     * Set the new-tab attributes on links rendered by the WordPress sidebar.
+     */
+    public function setExternalMenuLinkTargets(): void
+    {
+        $selector = '#toplevel_page_' . $this->menu_slug . ' .wp-submenu a.' . self::EXTERNAL_MENU_LINK_CLASS;
+
+        wp_print_inline_script_tag(
+            'document.querySelectorAll(' . wp_json_encode($selector) . ').forEach(function (link) {
+                link.target = "_blank";
+                link.rel = "noopener noreferrer";
+            });',
+            ['id' => 'arraysubs-external-menu-links']
+        );
     }
 
     /**

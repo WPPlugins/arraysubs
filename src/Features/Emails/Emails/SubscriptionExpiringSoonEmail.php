@@ -119,7 +119,10 @@ class SubscriptionExpiringSoonEmail extends BaseSubscriptionEmail
      */
     public function get_default_additional_content(): string
     {
-        return __('No action is required unless you want to renew, change, or extend the subscription before it ends.', 'arraysubs');
+        // The template already prints the "No action is required..." line for
+        // the expiring context, so the default additional content must not
+        // repeat it.
+        return __('Thank you for being a subscriber.', 'arraysubs');
     }
 
     /** Translate the default subject after the email locale is selected. */

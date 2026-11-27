@@ -640,7 +640,7 @@ trait StripeCancellationTrait
             if (
                 ! $order instanceof \WC_Order
                 || $order->is_paid()
-                || self::GATEWAY_SLUG !== (string) $order->get_payment_method()
+                || ! self::ownsGatewayId((string) $order->get_payment_method())
             ) {
                 continue;
             }

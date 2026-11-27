@@ -111,22 +111,18 @@ trait StripePaymentMethodsTrait
 
     public function formatPaymentMethodForDisplay(int $subscription_id): array
     {
-        $meta   = $this->getGatewayMeta($subscription_id);
-        $brand  = ucfirst($meta['brand'] ?: __('Card', 'arraysubs'));
-        $last4  = $meta['last4'] ?: '****';
-        $wallet = (string) get_post_meta($subscription_id, '_payment_method_wallet', true);
-        $expiry = '';
+        $meta    = $this->getGatewayMeta($subscription_id);
+        $type    = sanitize_key((string) $meta['payment_method_type']);
+        $is_bank = $this->isBankDebitType($type);
+        $last4   = $meta['last4'] ?: '****';
+        $wallet  = $is_bank ? '' : (string) get_post_meta($subscription_id, '_payment_method_wallet', true);
+        $expiry  = '';
 
-        if ($meta['expiry_month'] > 0 && $meta['expiry_year'] > 0) {
+        if (! $is_bank && $meta['expiry_month'] > 0 && $meta['expiry_year'] > 0) {
             $expiry = sprintf('%02d/%d', $meta['expiry_month'], $meta['expiry_year']);
         }
 
-        $title = sprintf(
-            /* translators: 1: card brand, 2: last 4 digits */
-            __('%1$s ending in %2$s', 'arraysubs'),
-            $brand,
-            $last4
-        );
+        $title = $this->describeStoredPaymentMethod($type, (string) $meta['brand'], (string) $meta['last4']);
 
         if ('' !== $wallet) {
             $title = sprintf(
@@ -140,14 +136,71 @@ trait StripePaymentMethodsTrait
         return [
             'gateway'     => self::GATEWAY_SLUG,
             'title'       => $title,
+            // What the customer saved: a card or a bank account (SEPA Direct
+            // Debit, ACH, …), so screens label it correctly.
+            'kind'        => $is_bank ? 'bank_account' : 'card',
             'brand'       => $meta['brand'],
             'last4'       => $last4,
             'expiry'      => $expiry,
-            'is_expired'  => $this->isExpired($meta['expiry_month'], $meta['expiry_year']),
+            'is_expired'  => ! $is_bank && $this->isExpired($meta['expiry_month'], $meta['expiry_year']),
             'can_update'  => true,
             'update_url'  => '',
             'update_type' => 'stripe_portal',
         ];
+    }
+
+    /**
+     * Whether a Stripe PaymentMethod type is a bank debit backed by a mandate.
+     *
+     * @param string $type Stripe PaymentMethod type.
+     * @return bool
+     */
+    private function isBankDebitType(string $type): bool
+    {
+        return in_array(sanitize_key($type), $this->mandate_methods, true);
+    }
+
+    /**
+     * Human-readable name of a stored Stripe payment method: "Visa ending in
+     * 4242" for a card, "SEPA Direct Debit ending in 3201" for a bank debit.
+     *
+     * @param string $type  Stripe PaymentMethod type.
+     * @param string $brand Card brand, when a card.
+     * @param string $last4 Last four digits of the card or account.
+     * @return string
+     */
+    private function describeStoredPaymentMethod(string $type, string $brand, string $last4): string
+    {
+        $type  = sanitize_key($type);
+        $last4 = sanitize_text_field($last4);
+
+        $bank_labels = [
+            'sepa_debit'      => __('SEPA Direct Debit', 'arraysubs'),
+            'us_bank_account' => __('Bank account', 'arraysubs'),
+            'bacs_debit'      => __('Bacs Direct Debit', 'arraysubs'),
+            'au_becs_debit'   => __('BECS Direct Debit', 'arraysubs'),
+            'acss_debit'      => __('Pre-authorized debit', 'arraysubs'),
+        ];
+
+        if (isset($bank_labels[$type])) {
+            $label = $bank_labels[$type];
+        } elseif ($this->isBankDebitType($type)) {
+            $label = __('Bank account', 'arraysubs');
+        } else {
+            $label = '' !== $brand ? ucfirst($brand) : __('Card', 'arraysubs');
+        }
+
+        // Unknown digits are not worth printing.
+        if ('' === $last4 || '****' === $last4) {
+            return $label;
+        }
+
+        return sprintf(
+            /* translators: 1: card brand or bank-debit scheme, 2: last 4 digits */
+            __('%1$s ending in %2$s', 'arraysubs'),
+            $label,
+            $last4
+        );
     }
 
     public function getPaymentMethodUpdateMechanism(int $subscription_id, array $context = []): array
@@ -453,6 +506,12 @@ trait StripePaymentMethodsTrait
         $delete = array_keys(array_filter($display, static fn($value): bool => '' === (string) $value));
         $meta   = array_diff_key($display, array_flip($delete));
 
+        // A mandate belongs to one PaymentMethod: forwarding the old one with
+        // the new method makes Stripe reject every renewal.
+        if ($pm_id !== $expected_pm_id) {
+            $delete[] = '_gateway_mandate_id';
+        }
+
         $meta['_gateway_payment_method_id'] = $pm_id;
         $meta['_gateway_customer_id']       = $customer_id;
         $meta['_gateway_status']            = 'active';
@@ -482,10 +541,13 @@ trait StripePaymentMethodsTrait
             self::GATEWAY_SLUG,
             $subscription_id,
             sprintf(
-                /* translators: 1: brand, 2: last four */
-                __('Payment method updated by Stripe: %1$s ending in %2$s', 'arraysubs'),
-                ucfirst((string) ($meta['_payment_method_brand'] ?? 'card')),
-                (string) ($meta['_payment_method_last4'] ?? '****')
+                /* translators: %s: payment method description, e.g. "Visa ending in 4242" */
+                __('Payment method updated by Stripe: %s', 'arraysubs'),
+                $this->describeStoredPaymentMethod(
+                    (string) ($meta['_payment_method_type'] ?? ''),
+                    (string) ($meta['_payment_method_brand'] ?? ''),
+                    (string) ($meta['_payment_method_last4'] ?? '')
+                )
             )
         );
 
@@ -524,7 +586,7 @@ trait StripePaymentMethodsTrait
             || $order->is_paid()
             || null !== $order->get_date_paid()
             || ! $order->has_status(['pending', 'failed'])
-            || self::GATEWAY_SLUG !== $order->get_payment_method()
+            || ! self::ownsGatewayId((string) $order->get_payment_method())
             || '' !== (string) $order->get_transaction_id()
             || '' !== (string) $order->get_meta('_arraysubs_renewal_settled_at', true)
             || (function_exists('arraysubs_is_awaiting_gateway_settlement') && arraysubs_is_awaiting_gateway_settlement($subscription_id, $order))
@@ -680,10 +742,13 @@ trait StripePaymentMethodsTrait
             self::GATEWAY_SLUG,
             $subscription_id,
             sprintf(
-                /* translators: 1: brand, 2: last four */
-                __('Card details updated by Stripe: %1$s ending in %2$s', 'arraysubs'),
-                ucfirst($display['brand'] ?: 'card'),
-                $display['last4'] ?: '****'
+                /* translators: %s: payment method description, e.g. "Visa ending in 4242" */
+                __('Payment method details updated by Stripe: %s', 'arraysubs'),
+                $this->describeStoredPaymentMethod(
+                    (string) $display['payment_method_type'],
+                    (string) $display['brand'],
+                    (string) $display['last4']
+                )
             )
         );
 

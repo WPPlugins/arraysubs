@@ -200,11 +200,17 @@ $arraysubs_actions_locked = function_exists('arraysubs_is_customer_subscription_
                                 <br>
                                 <small>
                                     <?php
+                                    $arraysubs_discount_remaining = absint($arraysubs_active_retention_discount['remaining'] ?? 0);
                                     printf(
                                         /* translators: 1: original amount, 2: number of renewals remaining */
-                                        esc_html__('Discounted from %1$s for the next %2$d renewal(s).', 'arraysubs'),
+                                        esc_html(_n(
+                                            'Discounted from %1$s for the next %2$d renewal.',
+                                            'Discounted from %1$s for the next %2$d renewals.',
+                                            $arraysubs_discount_remaining,
+                                            'arraysubs'
+                                        )),
                                         esc_html(wp_strip_all_tags(wc_price($arraysubs_base_recurring_amount))),
-                                        absint($arraysubs_active_retention_discount['remaining'] ?? 0)
+                                        $arraysubs_discount_remaining
                                     );
                                     ?>
                                 </small>
@@ -291,10 +297,16 @@ $arraysubs_actions_locked = function_exists('arraysubs_is_customer_subscription_
                                         <br>
                                         <small>
                                             <?php
+                                            $arraysubs_coupon_remaining = absint($arraysubs_coupon_info['remaining_cycles']);
                                             printf(
                                                 /* translators: %d: number of renewal cycles remaining */
-                                                esc_html__('%d renewal cycle(s) remaining', 'arraysubs'),
-                                                absint($arraysubs_coupon_info['remaining_cycles'])
+                                                esc_html(_n(
+                                                    '%d renewal cycle remaining',
+                                                    '%d renewal cycles remaining',
+                                                    $arraysubs_coupon_remaining,
+                                                    'arraysubs'
+                                                )),
+                                                $arraysubs_coupon_remaining
                                             );
                                             ?>
                                         </small>
@@ -532,10 +544,11 @@ $arraysubs_actions_locked = function_exists('arraysubs_is_customer_subscription_
                                 <div class="subscription-skip-pause__info">
                                     <strong>
                                         <?php
+                                        $arraysubs_skip_remaining = (int) $arraysubs_skip_status['cycles_remaining'];
                                         printf(
                                             /* translators: %d: number of cycles remaining */
-                                            esc_html__('Skipping %d cycle(s)', 'arraysubs'),
-                                            (int) $arraysubs_skip_status['cycles_remaining']
+                                            esc_html(_n('Skipping %d cycle', 'Skipping %d cycles', $arraysubs_skip_remaining, 'arraysubs')),
+                                            $arraysubs_skip_remaining
                                         );
                                         ?>
                                     </strong>
@@ -679,12 +692,22 @@ $arraysubs_actions_locked = function_exists('arraysubs_is_customer_subscription_
                     $arraysubs_cutoff_message = '' !== $arraysubs_trial_downgrade_name
                         ? sprintf(
                             /* translators: %d: number of days */
-                            __('Shipping address cannot be changed within %d days of your trial ending.', 'arraysubs'),
+                            _n(
+                                'Shipping address cannot be changed within %d day of your trial ending.',
+                                'Shipping address cannot be changed within %d days of your trial ending.',
+                                (int) $arraysubs_cutoff_days,
+                                'arraysubs'
+                            ),
                             $arraysubs_cutoff_days
                         )
                         : sprintf(
                             /* translators: %d: number of days */
-                            __('Shipping address cannot be changed within %d days of the next payment.', 'arraysubs'),
+                            _n(
+                                'Shipping address cannot be changed within %d day of the next payment.',
+                                'Shipping address cannot be changed within %d days of the next payment.',
+                                (int) $arraysubs_cutoff_days,
+                                'arraysubs'
+                            ),
                             $arraysubs_cutoff_days
                         );
                 }
@@ -1055,7 +1078,7 @@ $arraysubs_actions_locked = function_exists('arraysubs_is_customer_subscription_
 
                         <div class="arraysubs-modal__footer">
                             <button type="button" class="button arraysubs-modal__cancel-btn">
-                                <?php esc_html_e('Cancel', 'arraysubs'); ?>
+                                <?php esc_html_e('Keep Current Plan', 'arraysubs'); ?>
                             </button>
                             <button type="button" class="button button-primary arraysubs-modal__confirm-btn" id="confirm-switch-btn" style="display: none;">
                                 <?php esc_html_e('Confirm Plan Change', 'arraysubs'); ?>
@@ -1229,7 +1252,7 @@ $arraysubs_actions_locked = function_exists('arraysubs_is_customer_subscription_
 
                         <div class="arraysubs-modal__footer">
                             <button type="button" class="arraysubs-modal__cancel-btn">
-                                <?php esc_html_e('Cancel', 'arraysubs'); ?>
+                                <?php esc_html_e('Keep Current Address', 'arraysubs'); ?>
                             </button>
                             <button type="button" class="arraysubs-modal__confirm-btn arraysubs-shipping-save-btn">
                                 <?php esc_html_e('Save Address', 'arraysubs'); ?>

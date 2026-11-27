@@ -527,7 +527,7 @@ trait StripeIntentResolutionTrait
                 if (
                     $locked_order->is_paid()
                     || 'yes' !== (string) $locked_order->get_meta('_is_renewal_order', true)
-                    || self::GATEWAY_SLUG !== (string) $locked_order->get_payment_method()
+                    || ! self::ownsGatewayId((string) $locked_order->get_payment_method())
                     || ! in_array(
                         $subscription_id,
                         PaymentMetaNormalizer::findSubscriptionIdsForOrder($locked_order->get_id()),
@@ -888,7 +888,7 @@ trait StripeIntentResolutionTrait
             && $intent_id === (string) ($intent['id'] ?? '')
             && ! $order->is_paid()
             && 'yes' === (string) $order->get_meta('_is_renewal_order', true)
-            && self::GATEWAY_SLUG === (string) $order->get_payment_method()
+            && self::ownsGatewayId((string) $order->get_payment_method())
             && hash_equals($intent_id, (string) $order->get_meta('_stripe_intent_id', true))
             && hash_equals($intent_id, ChargeAttemptGuard::attemptResult($order))
             && [$subscription_id] === $linked_ids
@@ -975,7 +975,7 @@ trait StripeIntentResolutionTrait
             || ! hash_equals(strtolower($order->get_currency()), strtolower((string) ($intent['currency'] ?? '')))
             || $order->is_paid()
             || 'yes' !== (string) $order->get_meta('_is_renewal_order', true)
-            || self::GATEWAY_SLUG !== (string) $order->get_payment_method()
+            || ! self::ownsGatewayId((string) $order->get_payment_method())
         ) {
             return false;
         }
@@ -1232,7 +1232,7 @@ trait StripeIntentResolutionTrait
             && 'payment_intent' === (string) ($intent['object'] ?? '')
             && ! $order->is_paid()
             && 'yes' === (string) $order->get_meta('_is_renewal_order', true)
-            && self::GATEWAY_SLUG === (string) $order->get_payment_method()
+            && self::ownsGatewayId((string) $order->get_payment_method())
             && ChargeAttemptGuard::hasOpenAttempt($order)
             && self::GATEWAY_SLUG === (string) $order->get_meta(ChargeAttemptGuard::META_ATTEMPT_GATEWAY, true)
             && hash_equals($intent_id, (string) $order->get_meta('_stripe_intent_id', true))

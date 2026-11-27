@@ -177,7 +177,7 @@ html.arraysubs-route-pending * {
   }
 }
 
-.arraysubs-header-trial {
+.arraysubs-header-offer {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 11px;
@@ -229,23 +229,12 @@ html.arraysubs-route-pending * {
   &__copy {
     min-width: 0;
 
-    > strong,
-    > span {
+    > strong {
       display: block;
       overflow: hidden;
       white-space: nowrap;
       text-overflow: ellipsis;
-    }
-
-    > strong {
       font-size: 13px;
-      line-height: 1.25;
-    }
-
-    > span {
-      margin-top: 1px;
-      color: color-mix(in srgb, #fff 82%, transparent);
-      font-size: 10.5px;
       line-height: 1.25;
     }
   }
@@ -441,10 +430,6 @@ html.arraysubs-route-pending * {
   .arraysubs-top-header__aside {
     flex-basis: 480px;
   }
-
-  .arraysubs-header-trial__copy > span {
-    display: none;
-  }
 }
 
 @media (max-width: 782px) {
@@ -509,7 +494,7 @@ html.arraysubs-route-pending * {
     }
   }
 
-  .arraysubs-header-trial {
+  .arraysubs-header-offer {
     height: auto;
     min-height: 46px;
   }
@@ -521,7 +506,7 @@ html.arraysubs-route-pending * {
     top: 0;
   }
 
-  .arraysubs-header-trial {
+  .arraysubs-header-offer {
     grid-template-columns: auto minmax(0, 1fr);
 
     &__action {

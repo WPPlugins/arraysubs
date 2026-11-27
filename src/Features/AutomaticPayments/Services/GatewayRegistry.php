@@ -123,6 +123,21 @@ class GatewayRegistry
     }
 
     /**
+     * Every host-gateway alias → canonical slug pair currently declared.
+     *
+     * A subscription written before a delegate claimed its host gateway can
+     * still carry the host's own payment-method ID (`stripe_sepa_debit`,
+     * `mollie_wc_gateway_directdebit`); callers that query stored routing
+     * keys need these alongside the canonical slugs.
+     *
+     * @return array<string, string> Alias slug → canonical gateway slug.
+     */
+    public static function getAliasMap(): array
+    {
+        return self::aliasMap(self::getAll());
+    }
+
+    /**
      * Check if any ArraySubs gateways are registered and enabled.
      *
      * @return bool

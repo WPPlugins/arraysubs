@@ -14,6 +14,7 @@ namespace ArraySubs\Features\AutomaticPayments\Services;
 defined('ABSPATH') || exit;
 
 use ArraySubs\Supports\GatewayMetaStore;
+use ArraySubs\Features\AutomaticPayments\Gateways\Stripe\StripeDelegate;
 use ArraySubs\Features\BillingContextRecovery\Services\StripeContextResolver;
 
 /**
@@ -68,7 +69,7 @@ class StripeOrderContextBridge
     public function captureFromPaidOrder(int $order_id): void
     {
         $order = wc_get_order($order_id);
-        if (! $order instanceof \WC_Order || 'stripe' !== $order->get_payment_method()) {
+        if (! $order instanceof \WC_Order || ! StripeDelegate::ownsGatewayId((string) $order->get_payment_method())) {
             return;
         }
 
@@ -86,7 +87,9 @@ class StripeOrderContextBridge
      */
     public function capture(\WC_Order $order, int $subscription_id): array
     {
-        if ('stripe' !== $order->get_payment_method()) {
+        // The official plugin stamps non-card methods as their own gateway
+        // (`stripe_sepa_debit`, …); all of them carry Stripe context.
+        if (! StripeDelegate::ownsGatewayId((string) $order->get_payment_method())) {
             return [];
         }
 
@@ -145,15 +148,19 @@ class StripeOrderContextBridge
         $intent_id   = (string) $order->get_meta('_stripe_intent_id', true);
         $charge_id   = (string) $order->get_meta('_stripe_charge_id', true);
 
-        if ('' === $charge_id && str_starts_with((string) $order->get_transaction_id(), 'ch_')) {
+        // A card charge is `ch_`; a bank debit (SEPA, ACH, …) is `py_`.
+        if ('' === $charge_id && 1 === preg_match('/^(?:ch|py)_[A-Za-z0-9_\-]+$/D', (string) $order->get_transaction_id())) {
             $charge_id = (string) $order->get_transaction_id();
         }
 
         $pm_details = [];
         if ('' !== $pm_id) {
             $pm_details = $this->getPaymentMethodDetails($pm_id);
-            $type       = $type ?: (string) ($pm_details['type'] ?? '');
-            $brand      = $brand ?: (string) ($pm_details['brand'] ?? '');
+            // Stripe's own type wins over the checkout method stamped on the
+            // order: an iDEAL, Bancontact or Sofort checkout saves a generated
+            // `sepa_debit` PaymentMethod, and that is what renewals charge.
+            $type  = (string) ($pm_details['type'] ?? '') ?: self::renewalTypeForCheckoutType($type);
+            $brand = $brand ?: (string) ($pm_details['brand'] ?? '');
         }
 
         $current_pm_id = (string) get_post_meta($subscription_id, '_gateway_payment_method_id', true);
@@ -217,6 +224,61 @@ class StripeOrderContextBridge
             return $this->buildDetachedCaptureResult();
         }
 
+        // Stripe's answer decides whether the checkout method can bill
+        // renewals at all. One not attached to this customer, or of a type
+        // Stripe cannot charge off-session (Klarna, a redirect method that
+        // saved no SEPA mandate, …), must not become an automatic binding:
+        // the subscription stays errored and invoiced until the customer
+        // saves a reusable method. Without Stripe's answer the method is
+        // neither trusted nor refused, as before.
+        $pm_type        = sanitize_key((string) ($pm_details['type'] ?? ''));
+        $pm_customer_id = (string) ($pm_details['customer'] ?? '');
+
+        // Stripe's own attachment is the customer when nothing local names
+        // one (Checkout Session and Store API orders routinely omit it).
+        if (
+            '' === $customer_id
+            && '' !== $pm_id
+            && [] !== $pm_details
+            && str_starts_with($pm_customer_id, 'cus_')
+            && StripeRecurringPaymentPolicy::isReusablePaymentType($pm_type)
+        ) {
+            $customer_id = $pm_customer_id;
+        }
+
+        // Only what Stripe said can refuse the method: a type it cannot
+        // charge off-session, or a method attached to another customer. An
+        // unresolved local customer is not a refusal (that stays the "half a
+        // binding" errored shape below), and no answer is neither trust nor
+        // refusal, as before.
+        $stripe_refused = '' !== $pm_id
+            && [] !== $pm_details
+            && (
+                ! StripeRecurringPaymentPolicy::isReusablePaymentType($pm_type)
+                || ('' !== $customer_id && ! $this->isReusableForCustomer($pm_details, $customer_id))
+            );
+
+        if ($stripe_refused) {
+            PaymentLoggingService::logPaymentOnce(
+                'stripe',
+                $subscription_id,
+                sprintf(
+                    'Order #%d was paid with a Stripe payment method that cannot be charged off-session, so renewals stay manual until the customer saves a reusable payment method.',
+                    $order->get_id()
+                ),
+                sprintf('checkout_one_time_payment_method|order:%d|method:%s', $order->get_id(), $pm_id),
+                'warning'
+            );
+
+            // A one-time payment on a linked order never replaces a binding
+            // the subscription already has.
+            if ('' !== $current_pm_id) {
+                return $this->buildDetachedCaptureResult();
+            }
+
+            $pm_id = '';
+        }
+
         $meta = [
             '_payment_gateway'             => 'stripe',
             '_payment_method'              => 'stripe',
@@ -260,6 +322,10 @@ class StripeOrderContextBridge
                 ])),
                 $set
             ));
+            // A mandate belongs to one PaymentMethod. Forwarding the old
+            // one with the new method makes Stripe reject every renewal; the
+            // new order's own mandate is cached again below.
+            $delete[]  = '_gateway_mandate_id';
             $expected  = GatewayMetaStore::captureContext($subscription_id);
             $persisted = is_wp_error($expected)
                 ? $expected
@@ -306,14 +372,14 @@ class StripeOrderContextBridge
             return $this->buildCaptureFailure($mandate->get_error_message());
         }
 
-        if ('' === $pm_id) {
+        if ('' === $pm_id && ! $stripe_refused) {
             PaymentLoggingService::logPayment(
                 'stripe',
                 $subscription_id,
                 'Stripe checkout completed but no reusable payment method was saved. Auto-renewal requires the customer to update the payment method.',
                 'error'
             );
-        } elseif ('' === $customer_id) {
+        } elseif ('' !== $pm_id && '' === $customer_id) {
             // Half a binding is not a working one. Logging only the missing
             // payment method is what allowed these subscriptions to look
             // healthy until their first renewal.
@@ -439,6 +505,24 @@ class StripeOrderContextBridge
             'wallet'    => (string) ($card['wallet']['type'] ?? ('link' === $type ? 'link' : '')),
             'customer'  => is_array($customer) ? (string) ($customer['id'] ?? '') : (string) $customer,
         ];
+    }
+
+    /**
+     * The PaymentMethod type a checkout method saves for renewals, when
+     * Stripe could not be asked.
+     *
+     * @param string $checkout_type `_stripe_upe_payment_type` stamped on the order.
+     * @return string
+     */
+    private static function renewalTypeForCheckoutType(string $checkout_type): string
+    {
+        $checkout_type = sanitize_key($checkout_type);
+
+        // These redirect methods save a generated SEPA Direct Debit
+        // PaymentMethod for future payments.
+        return in_array($checkout_type, ['ideal', 'bancontact', 'sofort'], true)
+            ? 'sepa_debit'
+            : $checkout_type;
     }
 
     /**

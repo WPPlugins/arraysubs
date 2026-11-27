@@ -1,8 +1,19 @@
 .woocommerce-layout__header .woocommerce-layout__header-heading {
   padding: 0 0 0 38px !important;
 }
-#adminmenu
-  .wp-submenu
-  a[href="admin.php?page=arraysubs-mainadmin#/you-may-need"] {
+
+#adminmenu .wp-submenu a.arraysubs-menu-link-you-may-need {
   color: red;
+
+  &::after {
+    content: "";
+    display: inline-block;
+    width: 13px;
+    height: 13px;
+    margin-inline-start: 4px;
+    vertical-align: -2px;
+    background-color: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 12l8-8M4 4h8v8' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+  }
 }

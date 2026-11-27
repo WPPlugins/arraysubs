@@ -95,7 +95,11 @@ final class ProviderPaymentCompletion
                     wc_get_price_decimals()
                 );
                 if (
-                    (!$fresh_order->needs_payment() && !$zero_total)
+                    (
+                        !$fresh_order->needs_payment()
+                        && !$zero_total
+                        && !self::isOrderOwnSettlingPayment($fresh_order, $evidence)
+                    )
                     || $fresh_order->has_status(['cancelled', 'refunded'])
                 ) {
                     return self::failure('provider_payment_order_not_payable');
@@ -380,6 +384,56 @@ final class ProviderPaymentCompletion
             : ['arraysubs-active', 'arraysubs-trial', 'arraysubs-on-hold'];
 
         return in_array((string) get_post_status($subscription_id), $statuses, true);
+    }
+
+    /**
+     * Whether an order the host gateway put on hold while this very payment
+     * settled (a bank debit such as SEPA Direct Debit) may be completed with it.
+     *
+     * WooCommerce's needs_payment() is false for on-hold, yet payment_complete()
+     * accepts it. The payment must be the order's own in-flight attempt: the
+     * PaymentIntent or charge ArraySubs or the host plugin recorded on the
+     * order, never a payment known only from the provider.
+     *
+     * @param \WC_Order $order    Candidate order, freshly reloaded.
+     * @param array     $evidence Normalized provider evidence.
+     * @return bool
+     */
+    private static function isOrderOwnSettlingPayment(\WC_Order $order, array $evidence): bool
+    {
+        if (! $order->has_status('on-hold') || null !== $order->get_date_paid('edit')) {
+            return false;
+        }
+
+        // WooCommerce Stripe records the pre-hold status only for the holds
+        // it places for a Radar review or a dispute. Those are the merchant's
+        // decision, never a bank debit settling.
+        if ('' !== (string) $order->get_meta('_stripe_status_before_hold', true)) {
+            return false;
+        }
+
+        $candidates = array_values(array_filter([
+            sanitize_text_field((string) ($evidence['transaction_id'] ?? '')),
+            sanitize_text_field((string) ($evidence['intent_id'] ?? '')),
+        ]));
+        // Only the attempt ArraySubs itself recorded as settling, or the
+        // charge the host gateway put on hold for, qualifies.
+        $recorded = array_values(array_filter([
+            (string) $order->get_transaction_id(),
+            (string) $order->get_meta('_arraysubs_settlement_txn', true),
+            (string) $order->get_meta('_arraysubs_pending_transaction_id', true),
+            (string) $order->get_meta('_arraysubs_stripe_settling_intent_id', true),
+        ]));
+
+        foreach ($candidates as $candidate) {
+            foreach ($recorded as $recorded_id) {
+                if (hash_equals($recorded_id, $candidate)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /**

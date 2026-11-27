@@ -70,7 +70,7 @@ export default function ProductTypePicker({ options, type, onChange }) {
     pro: {
       text: __("Available with ArraySubs Pro.", "arraysubs"),
       label: __("Explore ArraySubs Pro", "arraysubs"),
-      href: pageUrl("/you-may-need"),
+      href: window.arraySubs?.env?.websiteUrl,
     },
     subscription_product: {
       text: __(

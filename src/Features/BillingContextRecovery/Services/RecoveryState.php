@@ -29,8 +29,13 @@ class RecoveryState
 
     /**
      * Recovery contract version. Bump to re-examine every subscription.
+     *
+     * 2: subscriptions stored under a Stripe sub-gateway ID
+     *    (`stripe_sepa_debit`, …) are candidates, the worker re-captures the
+     *    checkout order's saved method first, and bank-debit methods are
+     *    repaired as bank debits rather than as cards.
      */
-    public const GENERATION = 1;
+    public const GENERATION = 2;
 
     /**
      * Site option holding the generation whose sweep has completed.

@@ -17,6 +17,7 @@ defined('ABSPATH') || exit;
 
 use ArraySubs\Supports\Config;
 use ArraySubs\Features\AutomaticPayments\Contracts\AutomaticGatewayContract;
+use ArraySubs\Features\AutomaticPayments\Gateways\Stripe\StripeDelegate;
 
 /**
  * Admin Display Hooks
@@ -121,7 +122,7 @@ class AdminDisplayHooks
         $provider_id = sanitize_key((string) ($provider['id'] ?? ''));
 
         if (
-            'stripe' === $provider_id
+            StripeDelegate::ownsGatewayId($provider_id)
             || 'mollie_stand_in' === $provider_id
             || str_starts_with($provider_id, 'mollie_wc_gateway_')
         ) {
@@ -220,11 +221,9 @@ class AdminDisplayHooks
     /**
      * Resolve the human-readable title of a subscription's gateway.
      *
-     * Gateways with an ArraySubs adapter report their own title ("Stripe").
-     * Manual gateways such as bacs, cheque and cod have no adapter, so use the
-     * payment method title stored on the subscription (the label the Plan &
-     * Billing panel shows), then the WooCommerce gateway title, and only then
-     * the raw gateway ID.
+     * The resolved adapter reports its own title ("Stripe"); without one, the
+     * shared arraysubs_get_subscription_gateway_title() falls back to the
+     * stored payment method title, the WooCommerce title, then the raw ID.
      *
      * @param AutomaticGatewayContract|null $gateway         Resolved gateway adapter.
      * @param string                        $gateway_slug    Stored gateway ID.
@@ -237,24 +236,7 @@ class AdminDisplayHooks
             return $gateway->getGatewayTitle();
         }
 
-        $stored_title = trim((string) get_post_meta($subscription_id, '_payment_method_title', true));
-        if ('' !== $stored_title) {
-            return $stored_title;
-        }
-
-        if (function_exists('WC') && WC()->payment_gateways()) {
-            $wc_gateways = WC()->payment_gateways()->payment_gateways();
-            $wc_gateway  = $wc_gateways[$gateway_slug] ?? null;
-
-            if (is_object($wc_gateway) && method_exists($wc_gateway, 'get_title')) {
-                $wc_title = trim(wp_strip_all_tags((string) $wc_gateway->get_title()));
-                if ('' !== $wc_title) {
-                    return $wc_title;
-                }
-            }
-        }
-
-        return $gateway_slug;
+        return arraysubs_get_subscription_gateway_title($subscription_id, $gateway_slug);
     }
 
     /**
@@ -326,12 +308,25 @@ class AdminDisplayHooks
 
         $payment_label = __('Billing Authorization:', 'arraysubs');
         $card_display  = '';
+        $is_bank       = 'bank_account' === sanitize_key((string) ($pm_data['kind'] ?? ''))
+            || in_array(sanitize_key((string) ($pm_data['brand'] ?? '')), ['sepa', 'sepa_debit', 'directdebit'], true);
 
-        if (! empty($pm_data['last4'])) {
+        if ($is_bank) {
+            // The gateway's own title names the scheme ("SEPA Direct Debit
+            // ending in 3201"); a bank account is never a card.
+            $card_display  = ! empty($pm_data['title'])
+                ? (string) $pm_data['title']
+                : sprintf(
+                    /* translators: %s: last 4 digits of the bank account */
+                    __('Bank account ending in %s', 'arraysubs'),
+                    (string) ($pm_data['last4'] ?? '****')
+                );
+            $payment_label = __('Bank Account on File:', 'arraysubs');
+        } elseif (! empty($pm_data['last4']) && '****' !== (string) $pm_data['last4']) {
             $card_display = sprintf(
                 /* translators: 1: card brand, 2: last 4 digits */
                 __('%1$s ending in %2$s', 'arraysubs'),
-                ucfirst((string) ($pm_data['brand'] ?? __('Card', 'arraysubs'))),
+                ucfirst((string) ($pm_data['brand'] ?: __('Card', 'arraysubs'))),
                 (string) $pm_data['last4']
             );
             $payment_label = __('Card on File:', 'arraysubs');

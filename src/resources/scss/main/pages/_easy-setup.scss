@@ -102,9 +102,12 @@
     margin-bottom: 12px;
     font-size: 13px;
 
+    // Plain inline flow, not flex: flex items drop the leading spaces of the
+    // " — Exported" and " — v" parts.
     > div {
-      display: flex;
-      flex-wrap: wrap;
+      flex: 1;
+      min-width: 0;
+      overflow-wrap: anywhere;
     }
   }
 

@@ -715,7 +715,12 @@ class LicenseManager
                 $subscription_id,
                 sprintf(
                     /* translators: 1: comma-separated licence IDs, 2: new expiry date in UTC. */
-                    __('License Manager: expiry of licence(s) %1$s extended to %2$s UTC.', 'arraysubs'),
+                    _n(
+                        'License Manager: expiry of licence %1$s extended to %2$s UTC.',
+                        'License Manager: expiry of licences %1$s extended to %2$s UTC.',
+                        count($extended),
+                        'arraysubs'
+                    ),
                     implode(', ', array_map('absint', $extended)),
                     $expires_at !== '' ? $expires_at : __('their previous value', 'arraysubs')
                 )
@@ -727,7 +732,12 @@ class LicenseManager
                 $subscription_id,
                 sprintf(
                     /* translators: %s: comma-separated licence IDs. */
-                    __('License Manager: licence(s) %s had no expiry date before ArraySubs expired them, and this subscription has no future date to restore from. Clear the expiry date manually if the key should work again.', 'arraysubs'),
+                    _n(
+                        'License Manager: licence %s had no expiry date before ArraySubs expired it, and this subscription has no future date to restore from. Clear the expiry date manually if the key should work again.',
+                        'License Manager: licences %s had no expiry date before ArraySubs expired them, and this subscription has no future date to restore from. Clear the expiry dates manually if the keys should work again.',
+                        count($orphaned),
+                        'arraysubs'
+                    ),
                     implode(', ', array_map('absint', $orphaned))
                 )
             );
@@ -816,7 +826,12 @@ class LicenseManager
                 $subscription_id,
                 sprintf(
                     /* translators: 1: comma-separated licence IDs, 2: expiry date in UTC. */
-                    __('License Manager: licence(s) %1$s expired as of %2$s UTC because the subscription no longer entitles the customer.', 'arraysubs'),
+                    _n(
+                        'License Manager: licence %1$s expired as of %2$s UTC because the subscription no longer entitles the customer.',
+                        'License Manager: licences %1$s expired as of %2$s UTC because the subscription no longer entitles the customer.',
+                        count($revoked),
+                        'arraysubs'
+                    ),
                     implode(', ', array_map('absint', $revoked)),
                     $now
                 )
@@ -895,7 +910,12 @@ class LicenseManager
                     $subscription_id,
                     sprintf(
                         /* translators: 1: comma-separated licence IDs, 2: product ID of the plan that was left. */
-                        __('License Manager: stopped managing licence(s) %1$s after the switch away from product #%2$d.', 'arraysubs'),
+                        _n(
+                            'License Manager: stopped managing licence %1$s after the switch away from product #%2$d.',
+                            'License Manager: stopped managing licences %1$s after the switch away from product #%2$d.',
+                            count($released),
+                            'arraysubs'
+                        ),
                         implode(', ', array_map('absint', $released)),
                         $old_product_id
                     )

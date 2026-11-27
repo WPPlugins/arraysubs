@@ -24,6 +24,7 @@ namespace ArraySubs\Features\BillingContextRecovery\Services;
 
 defined('ABSPATH') || exit;
 
+use ArraySubs\Features\AutomaticPayments\Gateways\Stripe\StripeDelegate;
 use ArraySubs\Features\AutomaticPayments\Services\PaymentMetaNormalizer;
 
 class StripeContextResolver
@@ -177,8 +178,9 @@ class StripeContextResolver
                 continue;
             }
 
-            // Only a Stripe order can testify about a Stripe customer.
-            if ('stripe' !== $order->get_payment_method()) {
+            // Only a Stripe order (card gateway or a `stripe_<type>`
+            // sub-gateway) can testify about a Stripe customer.
+            if (! StripeDelegate::ownsGatewayId((string) $order->get_payment_method())) {
                 continue;
             }
 

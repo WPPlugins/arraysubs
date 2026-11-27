@@ -178,15 +178,17 @@ trait StripeContextRecoveryTrait
      * decline and friction rates. Recovery therefore always goes through a
      * SetupIntent rather than a bare attach.
      *
-     * @param int    $subscription_id   Subscription being repaired.
-     * @param string $customer_id       Verified Stripe customer.
-     * @param string $payment_method_id Payment method to prepare.
+     * @param int    $subscription_id     Subscription being repaired.
+     * @param string $customer_id         Verified Stripe customer.
+     * @param string $payment_method_id   Payment method to prepare.
+     * @param string $payment_method_type Stripe PaymentMethod type (`card`, `sepa_debit`, …).
      * @return array|\WP_Error SetupIntent, or error.
      */
     public function recoverySetupPaymentMethodOffSession(
         int $subscription_id,
         string $customer_id,
-        string $payment_method_id
+        string $payment_method_id,
+        string $payment_method_type = 'card'
     ) {
         $customer_id       = sanitize_text_field($customer_id);
         $payment_method_id = sanitize_text_field($payment_method_id);
@@ -203,12 +205,23 @@ trait StripeContextRecoveryTrait
             );
         }
 
+        $payment_method_type = sanitize_key($payment_method_type) ?: 'card';
+
+        // A bank debit needs a mandate the customer accepts in person; an
+        // off-session SetupIntent cannot mint one.
+        if (in_array($payment_method_type, $this->mandate_methods, true)) {
+            return new \WP_Error(
+                'recovery_setup_requires_mandate',
+                __('A bank-debit payment method needs a new mandate from the customer before it can be reused.', 'arraysubs')
+            );
+        }
+
         $params = [
             'customer'             => $customer_id,
             'payment_method'       => $payment_method_id,
             'confirm'              => 'true',
             'usage'                => 'off_session',
-            'payment_method_types' => ['card'],
+            'payment_method_types' => [$payment_method_type],
             'metadata'             => [
                 'subscription_id'    => $subscription_id,
                 'arraysubs_recovery' => 'true',
@@ -224,21 +237,24 @@ trait StripeContextRecoveryTrait
     }
 
     /**
-     * List a customer's reusable card payment methods, newest first.
+     * List a customer's reusable payment methods of one type, newest first.
      *
-     * @param string $customer_id Stripe customer ID.
+     * @param string $customer_id         Stripe customer ID.
+     * @param string $payment_method_type Stripe PaymentMethod type (`card`, `sepa_debit`, …).
      * @return array<int, array<string, mixed>>
      */
-    public function recoveryListCustomerPaymentMethods(string $customer_id): array
+    public function recoveryListCustomerPaymentMethods(string $customer_id, string $payment_method_type = 'card'): array
     {
-        $customer_id = sanitize_text_field($customer_id);
+        $customer_id         = sanitize_text_field($customer_id);
+        $payment_method_type = sanitize_key($payment_method_type) ?: 'card';
 
         if (! preg_match('/^cus_[A-Za-z0-9_]+$/', $customer_id)) {
             return [];
         }
 
         $response = $this->stripeRetrieve(
-            'payment_methods?customer=' . rawurlencode($customer_id) . '&type=card&limit=10'
+            'payment_methods?customer=' . rawurlencode($customer_id)
+            . '&type=' . rawurlencode($payment_method_type) . '&limit=10'
         );
 
         if (is_wp_error($response) || ! is_array($response['data'] ?? null)) {

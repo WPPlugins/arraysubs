@@ -324,6 +324,10 @@ class RenewalFailureController extends BaseRestController
         $next_retry_at = function_exists('arraysubs_get_payment_retry_next_attempt_at')
             ? arraysubs_get_payment_retry_next_attempt_at($subscription_id)
             : null;
+        if (null !== $next_retry_at && ! $this->isRetryToCome($subscription_id, $next_retry_at)) {
+            $next_retry_at = null;
+        }
+        $gateway_slug = (string) get_post_meta($subscription_id, '_payment_gateway', true);
 
         return [
             'subscription_id'       => $subscription_id,
@@ -348,7 +352,10 @@ class RenewalFailureController extends BaseRestController
             'next_retry_at'         => null !== $next_retry_at ? gmdate('Y-m-d H:i:s', $next_retry_at) : '',
             'next_retry_timestamp'  => $next_retry_at,
             'retry_attempts'        => (int) get_post_meta($subscription_id, '_payment_retry_attempts', true),
-            'gateway'               => (string) get_post_meta($subscription_id, '_payment_gateway', true),
+            'gateway'               => $gateway_slug,
+            'gateway_title'         => '' !== $gateway_slug
+                ? arraysubs_get_subscription_gateway_title($subscription_id, $gateway_slug)
+                : '',
             'order_id'              => $order instanceof \WC_Order ? $order->get_id() : 0,
             'order_status'          => $order instanceof \WC_Order ? $order->get_status() : '',
             'order_status_label'    => $order instanceof \WC_Order ? wc_get_order_status_name($order->get_status()) : '',
@@ -356,6 +363,34 @@ class RenewalFailureController extends BaseRestController
             'order_url'             => $order instanceof \WC_Order ? $order->get_edit_order_url() : '',
             'can_retry'             => in_array($subscription->post_status, ['arraysubs-active', 'arraysubs-trial', 'arraysubs-on-hold'], true),
         ];
+    }
+
+    /**
+     * Whether the queued renewal attempt is an automatic retry still to come.
+     *
+     * Retries and the regular renewal charge share one queued action. A planned
+     * retry records its time, so a queued attempt at that time is the retry.
+     * Once the retry ladder is used up (or the gateway runs no ArraySubs
+     * retries), any other queued attempt is the cycle's own charge or one for a
+     * new payment method, never another retry.
+     *
+     * @param int $subscription_id Subscription ID.
+     * @param int $queued_at       Next queued renewal attempt (Unix timestamp).
+     * @return bool
+     */
+    private function isRetryToCome(int $subscription_id, int $queued_at): bool
+    {
+        $planned_raw = (string) get_post_meta($subscription_id, '_payment_retry_next_attempt_at', true);
+        $planned_at  = '' !== $planned_raw ? strtotime($planned_raw . ' UTC') : false;
+
+        if (false !== $planned_at && $planned_at === $queued_at) {
+            return true;
+        }
+
+        $config = arraysubs_get_payment_retry_config($subscription_id);
+
+        return ! empty($config['enabled'])
+            && arraysubs_get_payment_retry_attempts($subscription_id) < (int) $config['max_attempts'];
     }
 
     /**

@@ -1028,7 +1028,12 @@ class BoxConfig
                         if ($max > 0 && $element_qty > $max) {
                             return new \WP_Error('arraysubs_box_max', sprintf(
                                 /* translators: 1: maximum count, 2: step title. */
-                                __('You can select at most %1$d items in "%2$s".', 'arraysubs'),
+                                _n(
+                                    'You can select at most %1$d item in "%2$s".',
+                                    'You can select at most %1$d items in "%2$s".',
+                                    $max,
+                                    'arraysubs'
+                                ),
                                 $max,
                                 arraysubs_translate_saved_text($step['title'])
                             ));

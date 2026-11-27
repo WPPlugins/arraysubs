@@ -23,7 +23,9 @@ echo esc_html__('Subscription ID: ', 'arraysubs') . '#' . esc_html($arraysubs_su
 echo esc_html__('Renewal Order: ', 'arraysubs') . '#' . esc_html($arraysubs_order_id) . "\n";
 echo esc_html__('Payment amount: ', 'arraysubs') . esc_html($arraysubs_payment_amount) . "\n";
 
-if (! empty($arraysubs_card_last4)) {
+if (! empty($arraysubs_payment_method_title)) {
+    echo esc_html__('Payment Method: ', 'arraysubs') . esc_html($arraysubs_payment_method_title) . "\n";
+} elseif (! empty($arraysubs_card_last4)) {
     printf(
         /* translators: 1: card brand, 2: last four digits. */
         esc_html__('Payment Method: %1$s ending in %2$s', 'arraysubs'),

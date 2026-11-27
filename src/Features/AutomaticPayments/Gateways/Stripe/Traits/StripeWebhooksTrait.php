@@ -85,7 +85,7 @@ trait StripeWebhooksTrait
 
         if ($result['order_id'] > 0) {
             $order = wc_get_order($result['order_id']);
-            $subscription_ids = $order instanceof \WC_Order && self::GATEWAY_SLUG === $order->get_payment_method()
+            $subscription_ids = $order instanceof \WC_Order && self::ownsGatewayId((string) $order->get_payment_method())
                 ? PaymentMetaNormalizer::findSubscriptionIdsForOrder($order->get_id())
                 : [];
 
@@ -577,7 +577,7 @@ trait StripeWebhooksTrait
         if (
             $subscription_id <= 0
             || ! $order instanceof \WC_Order
-            || 'stripe' !== (string) $order->get_payment_method()
+            || ! self::ownsGatewayId((string) $order->get_payment_method())
             || '' === $event_id
             || ! preg_match('/^evt_[A-Za-z0-9_\-]+$/', $event_id)
             || ! in_array(
@@ -642,7 +642,7 @@ trait StripeWebhooksTrait
         if (
             GatewayMetaStore::isDetached($subscription_id)
             || 1 !== preg_match('/^evt_[A-Za-z0-9_\-]+$/', $event_id)
-            || 'stripe' !== (string) $order->get_payment_method()
+            || ! self::ownsGatewayId((string) $order->get_payment_method())
             || ! in_array(
                 $subscription_id,
                 PaymentMetaNormalizer::findSubscriptionIdsForOrder($order->get_id()),
@@ -738,7 +738,7 @@ trait StripeWebhooksTrait
     private function scheduleGatewayMetaRepair(int $subscription_id, \WC_Order $order): void
     {
         if (
-            'stripe' !== (string) $order->get_payment_method()
+            ! self::ownsGatewayId((string) $order->get_payment_method())
             || ! in_array(
                 $subscription_id,
                 PaymentMetaNormalizer::findSubscriptionIdsForOrder($order->get_id()),

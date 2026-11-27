@@ -416,6 +416,7 @@ class RestrictionController extends BaseRestController
             'cache_compatibility',
             'default_redirect_url',
             'default_message',
+            'default_member_message',
             'role_mapping_rules',
             'url_rules',
             'cpt_rules',
@@ -1143,6 +1144,7 @@ class RestrictionController extends BaseRestController
             'enabled'              => true,
             'default_redirect_url' => '/pricing',
             'default_message'      => __('This content is restricted. Please subscribe to access.', 'arraysubs'),
+            'default_member_message' => '',
             'cache_compatibility'  => true,
             'role_mapping_rules'   => [],
             'url_rules'            => [],
@@ -1179,6 +1181,7 @@ class RestrictionController extends BaseRestController
         // String settings
         $sanitized['default_redirect_url'] = sanitize_text_field($settings['default_redirect_url'] ?? '/pricing');
         $sanitized['default_message'] = wp_kses_post($settings['default_message'] ?? '');
+        $sanitized['default_member_message'] = wp_kses_post($settings['default_member_message'] ?? '');
 
         // Rule arrays (sanitize each rule)
         $sanitized['role_mapping_rules'] = $this->sanitizeRoleMappingRules(

@@ -30,7 +30,7 @@ do_action('woocommerce_email_header', $arraysubs_email_heading, $arraysubs_email
     if ('trial_charge' === $arraysubs_reminder_context && !empty($arraysubs_promised_plan_name)) {
         printf(
             /* translators: 1: plan the customer was told about, 2: trialled plan, 3: days until the first payment */
-            esc_html__('Your subscription was set to change to %1$s when your trial ended. That change is no longer available, so your subscription continues on %2$s. Your first payment is due in %3$d days.', 'arraysubs'),
+            esc_html(_n('Your subscription was set to change to %1$s when your trial ended. That change is no longer available, so your subscription continues on %2$s. Your first payment is due in %3$d day.', 'Your subscription was set to change to %1$s when your trial ended. That change is no longer available, so your subscription continues on %2$s. Your first payment is due in %3$d days.', absint($arraysubs_days_before), 'arraysubs')),
             esc_html($arraysubs_promised_plan_name),
             esc_html($arraysubs_product_name),
             absint($arraysubs_days_before)
@@ -38,19 +38,19 @@ do_action('woocommerce_email_header', $arraysubs_email_heading, $arraysubs_email
     } elseif ('trial' === $arraysubs_reminder_context || 'trial_charge' === $arraysubs_reminder_context) {
         printf(
             /* translators: %d: days before trial ends */
-            esc_html__('Your trial ends in %d days. When it ends, your subscription moves to the paid plan and your first payment is due.', 'arraysubs'),
+            esc_html(_n('Your trial ends in %d day. When it ends, your subscription moves to the paid plan and your first payment is due.', 'Your trial ends in %d days. When it ends, your subscription moves to the paid plan and your first payment is due.', absint($arraysubs_days_before), 'arraysubs')),
             absint($arraysubs_days_before)
         );
     } elseif ('expiring' === $arraysubs_reminder_context) {
         printf(
             /* translators: %d: days before subscription ends */
-            esc_html__('Your subscription is scheduled to end in %d days. A final invoice may be generated before the subscription ends if a final billing cycle is due.', 'arraysubs'),
+            esc_html(_n('Your subscription is scheduled to end in %d day. A final invoice may be generated before the subscription ends if a final billing cycle is due.', 'Your subscription is scheduled to end in %d days. A final invoice may be generated before the subscription ends if a final billing cycle is due.', absint($arraysubs_days_before), 'arraysubs')),
             absint($arraysubs_days_before)
         );
     } else {
         printf(
             /* translators: %d: days before renewal */
-            esc_html__('This is a friendly reminder that your subscription will renew in %d days.', 'arraysubs'),
+            esc_html(_n('This is a friendly reminder that your subscription will renew in %d day.', 'This is a friendly reminder that your subscription will renew in %d days.', absint($arraysubs_days_before), 'arraysubs')),
             absint($arraysubs_days_before)
         );
     }

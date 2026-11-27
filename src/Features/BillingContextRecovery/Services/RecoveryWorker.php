@@ -99,10 +99,21 @@ class RecoveryWorker
 
         $payment_method_id = (string) get_post_meta($subscription_id, '_gateway_payment_method_id', true);
 
+        // A subscription whose checkout order was never captured (the order
+        // carries a host sub-gateway ID the capture step did not recognise)
+        // still holds Stripe's customer and saved method on that order. A
+        // metadata-only re-capture restores both without touching any
+        // payment, and canonicalises the subscription's routing.
+        $recaptured = false;
+        if ('' === $payment_method_id) {
+            $payment_method_id = self::recaptureFromCheckoutOrder($subscription_id, $delegate);
+            $recaptured        = '' !== $payment_method_id;
+        }
+
         $resolved = StripeContextResolver::resolve($subscription_id, $delegate, $payment_method_id);
 
         if ('' === $resolved['customer_id']) {
-            return self::settleCustomerActionRequired($subscription_id, $resolved['error'], $attempts);
+            return self::settleCustomerActionRequired($subscription_id, $resolved['error'], $attempts, $recaptured);
         }
 
         $customer_id = $resolved['customer_id'];
@@ -112,10 +123,10 @@ class RecoveryWorker
         $binding = self::establishBinding($subscription_id, $delegate, $customer_id, $payment_method_id);
 
         if ('' !== $binding['error']) {
-            return self::settleCustomerActionRequired($subscription_id, $binding['error'], $attempts);
+            return self::settleCustomerActionRequired($subscription_id, $binding['error'], $attempts, $recaptured);
         }
 
-        $persisted = self::persistContext($subscription_id, $customer_id, $binding['payment_method']);
+        $persisted = self::persistContext($subscription_id, $delegate, $customer_id, $binding['payment_method']);
 
         if (is_wp_error($persisted)) {
             return self::fail(
@@ -139,7 +150,8 @@ class RecoveryWorker
             return self::settleCustomerActionRequired(
                 $subscription_id,
                 sanitize_key((string) $verified->get_error_code()),
-                $attempts
+                $attempts,
+                $recaptured
             );
         }
 
@@ -175,6 +187,12 @@ class RecoveryWorker
         string $customer_id,
         string $payment_method_id
     ): array {
+        // The kind of method the customer saved. A bank debit (SEPA Direct
+        // Debit, …) is only ever replaced by another bank debit: the customer
+        // authorised a mandate, not a card.
+        $payment_method_type = sanitize_key((string) get_post_meta($subscription_id, '_payment_method_type', true));
+        $payment_method_type = '' !== $payment_method_type ? $payment_method_type : 'card';
+
         if ('' !== $payment_method_id) {
             $probe = $delegate->recoveryProbePaymentMethod($payment_method_id, $customer_id);
 
@@ -197,7 +215,8 @@ class RecoveryWorker
                 $setup = $delegate->recoverySetupPaymentMethodOffSession(
                     $subscription_id,
                     $customer_id,
-                    $payment_method_id
+                    $payment_method_id,
+                    sanitize_key((string) ($probe['type'] ?? $payment_method_type))
                 );
 
                 if (! is_wp_error($setup)) {
@@ -210,13 +229,18 @@ class RecoveryWorker
                     if (in_array($status, ['requires_action', 'requires_confirmation'], true)) {
                         return ['payment_method' => '', 'error' => 'setup_requires_action'];
                     }
+                } elseif ('recovery_setup_requires_mandate' === $setup->get_error_code()) {
+                    // A bank debit the customer no longer has on file is not
+                    // replaced by another of their mandates on their behalf.
+                    return ['payment_method' => '', 'error' => 'recovery_setup_requires_mandate'];
                 }
             }
         }
 
-        // Fall back to a reusable method the customer already has on file.
+        // Fall back to a reusable method of the same kind the customer
+        // already has on file.
         if (method_exists($delegate, 'recoveryListCustomerPaymentMethods')) {
-            foreach ($delegate->recoveryListCustomerPaymentMethods($customer_id) as $method) {
+            foreach ($delegate->recoveryListCustomerPaymentMethods($customer_id, $payment_method_type) as $method) {
                 $candidate = self::objectId($method['id'] ?? '');
 
                 if ('' === $candidate || $candidate === $payment_method_id) {
@@ -233,22 +257,87 @@ class RecoveryWorker
     }
 
     /**
+     * Re-capture the subscription's checkout order through the delegate's
+     * own capture (metadata only: customer, saved method, display details,
+     * mandate, canonical routing). No payment is created or moved.
+     *
+     * @param int    $subscription_id Subscription ID.
+     * @param object $delegate        Gateway delegate.
+     * @return string The payment method now stored, or '' when nothing was captured.
+     */
+    private static function recaptureFromCheckoutOrder(int $subscription_id, $delegate): string
+    {
+        if (! method_exists($delegate, 'capturePaymentContext')) {
+            return '';
+        }
+
+        $order_id = (int) get_post_meta($subscription_id, '_parent_order_id', true);
+        $order    = $order_id > 0 ? wc_get_order($order_id) : null;
+
+        if (! $order instanceof \WC_Order || ! $order->is_paid()) {
+            return '';
+        }
+
+        $capture = $delegate->capturePaymentContext($order, $subscription_id);
+
+        if (! is_array($capture) || empty($capture['success'])) {
+            return '';
+        }
+
+        wp_cache_delete($subscription_id, 'post_meta');
+
+        $payment_method_id = (string) get_post_meta($subscription_id, '_gateway_payment_method_id', true);
+
+        if ('' !== $payment_method_id) {
+            PaymentLoggingService::logPayment(
+                'stripe',
+                $subscription_id,
+                sprintf('Billing context re-captured from checkout order #%d.', $order_id)
+            );
+        }
+
+        return $payment_method_id;
+    }
+
+    /**
      * Persist a verified binding through the guarded meta store.
      *
+     * A subscription still routed through a host sub-gateway ID
+     * (`stripe_sepa_debit`) is moved to the delegate's canonical slug, which
+     * is what every renewal order copies.
+     *
      * @param int    $subscription_id   Subscription ID.
+     * @param object $delegate          Gateway delegate.
      * @param string $customer_id       Verified Stripe customer.
      * @param string $payment_method_id Verified payment method.
      * @return true|\WP_Error
      */
-    private static function persistContext(int $subscription_id, string $customer_id, string $payment_method_id)
+    private static function persistContext(int $subscription_id, $delegate, string $customer_id, string $payment_method_id)
     {
-        return GatewayMetaStore::persist($subscription_id, [
+        $meta = [
             '_gateway_customer_id'       => $customer_id,
             '_gateway_payment_method_id' => $payment_method_id,
             '_gateway_status'            => 'active',
             '_payment_method_source'     => 'stripe',
             '_payment_method_updated_at' => current_time('mysql', true),
-        ]);
+        ];
+
+        $slug = method_exists($delegate, 'getGatewaySlug')
+            ? sanitize_key((string) $delegate->getGatewaySlug())
+            : '';
+
+        if (
+            '' !== $slug
+            && $slug !== sanitize_key((string) get_post_meta($subscription_id, '_payment_gateway', true))
+        ) {
+            $meta['_payment_gateway']       = $slug;
+            $meta['_payment_method']        = $slug;
+            $meta['_payment_method_title']  = method_exists($delegate, 'getGatewayTitle')
+                ? (string) $delegate->getGatewayTitle()
+                : $slug;
+        }
+
+        return GatewayMetaStore::persist($subscription_id, $meta);
     }
 
     /**
@@ -494,12 +583,14 @@ class RecoveryWorker
      * @param int    $subscription_id Subscription ID.
      * @param string $reason          Reason key.
      * @param int    $attempts        Attempts made so far.
+     * @param bool   $recaptured      Whether this run re-captured a binding from the checkout order.
      * @return string
      */
     private static function settleCustomerActionRequired(
         int $subscription_id,
         string $reason,
-        int $attempts
+        int $attempts,
+        bool $recaptured = false
     ): string {
         $needs_customer = in_array(
             $reason,
@@ -509,9 +600,36 @@ class RecoveryWorker
                 'recovery_customer_deleted',
                 'customer_ambiguous',
                 'customer_unresolvable',
+                // A bank-debit mandate cannot be re-authorised off-session.
+                'recovery_setup_requires_mandate',
             ],
             true
         );
+
+        $retryable = ! $needs_customer
+            && 'setup_requires_action' !== $reason
+            && $attempts < RecoveryState::MAX_ATTEMPTS;
+
+        // A binding this run re-captured from the checkout order but could
+        // not verify must not bill. A transient failure rolls the re-capture
+        // back, so the record stays visible to the scanner and the next pass
+        // captures and verifies again from scratch; a final one leaves the
+        // binding errored, which keeps the subscription on manual invoices,
+        // where it was before recovery looked at it.
+        if ($recaptured) {
+            $undone = $retryable
+                ? GatewayMetaStore::delete($subscription_id, ['_gateway_customer_id', '_gateway_payment_method_id', '_gateway_mandate_id'])
+                : GatewayMetaStore::persist($subscription_id, ['_gateway_status' => 'errored']);
+
+            if (is_wp_error($undone)) {
+                PaymentLoggingService::logPayment(
+                    'stripe',
+                    $subscription_id,
+                    'Recovery could not reset a re-captured but unverified Stripe binding: ' . $undone->get_error_message(),
+                    'error'
+                );
+            }
+        }
 
         if ('setup_requires_action' === $reason) {
             self::note(
@@ -526,7 +644,7 @@ class RecoveryWorker
             );
         }
 
-        if (! $needs_customer && $attempts < RecoveryState::MAX_ATTEMPTS) {
+        if ($retryable) {
             return self::fail($subscription_id, RecoveryState::STATE_FAILED_RETRYABLE, $reason);
         }
 

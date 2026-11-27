@@ -54,13 +54,13 @@ trait StripeAsyncFailureTrait
             || 'payment_intent' !== (string) ($payload['object'] ?? '')
             || 1 !== preg_match('/^pi_[A-Za-z0-9_\-]+$/D', $intent_id)
             || 'yes' !== (string) $order->get_meta('_is_renewal_order', true)
-            || self::GATEWAY_SLUG !== (string) $order->get_payment_method()
+            || ! self::ownsGatewayId((string) $order->get_payment_method())
             || self::GATEWAY_SLUG !== (string) $order->get_meta(ChargeAttemptGuard::META_ATTEMPT_GATEWAY, true)
             || ! in_array(strtolower((string) ($metadata['renewal'] ?? '')), ['1', 'true', 'yes'], true)
             || $order->get_id() !== absint($metadata['order_id'] ?? 0)
             || $subscription_id !== absint($metadata['subscription_id'] ?? 0)
             || ! arraysubs_is_this_site_url((string) ($metadata['site_url'] ?? ''))
-            || self::GATEWAY_SLUG !== (string) get_post_meta($subscription_id, '_payment_gateway', true)
+            || ! self::ownsGatewayId((string) get_post_meta($subscription_id, '_payment_gateway', true))
             || GatewayMetaStore::isDetached($subscription_id)
         ) {
             return 'not_renewal_attempt';

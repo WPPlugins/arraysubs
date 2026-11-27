@@ -43,6 +43,7 @@ use ArraySubs\Features\Emails\Emails\AdminNewSubscriptionEmail;
 use ArraySubs\Features\Emails\Emails\AdminPaymentFailedEmail;
 use ArraySubs\Features\Emails\Emails\AdminSubscriptionCancelledEmail;
 use ArraySubs\Features\Emails\Emails\AdminSubscriptionPendingCancellationEmail;
+use ArraySubs\Features\AutomaticPayments\Gateways\Stripe\StripeDelegate;
 use ArraySubs\Features\AutomaticPayments\Services\PaymentLoggingService;
 use ArraySubs\Supports\ActionScheduler;
 use ArraySubs\Supports\Config;
@@ -424,7 +425,7 @@ class EmailManager
             || ! $email->object instanceof \WC_Order
             || $email->object->get_id() !== $order->get_id()
             || 'yes' !== (string) $order->get_meta('_is_renewal_order', true)
-            || 'stripe' !== sanitize_key((string) $order->get_payment_method())
+            || ! StripeDelegate::ownsGatewayId((string) $order->get_payment_method())
         ) {
             return $recipient;
         }
@@ -854,6 +855,11 @@ class EmailManager
      * cancellation is undone. Without this, re-scheduling for the same
      * date after an undo would silently skip the notification.
      *
+     * Scheduling the cancellation removed every renewal leg, the reminder
+     * included (RenewalScheduler::unschedule()). RecurringBilling queues the
+     * invoice and charge legs again; the reminder is queued here, the same
+     * way activation and reactivation queue it.
+     *
      * Hook: arraysubs_data_cancellation_undone (subscription_id)
      *
      * @param int $subscription_id Subscription ID.
@@ -863,6 +869,8 @@ class EmailManager
     {
         delete_post_meta($subscription_id, '_arraysubs_pending_cancel_email_sent_for');
         delete_post_meta($subscription_id, self::PENDING_CANCELLATION_DELIVERIES_META);
+
+        $this->schedule_renewal_reminder($subscription_id);
     }
 
     /**

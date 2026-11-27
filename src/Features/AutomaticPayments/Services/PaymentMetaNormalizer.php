@@ -324,6 +324,48 @@ class PaymentMetaNormalizer
     }
 
     /**
+     * Find subscriptions bound to a gateway payment method, whoever its
+     * customer is.
+     *
+     * For a provider whose payment-method IDs are globally unique (Stripe
+     * `pm_…`) the method alone identifies the binding; this serves events
+     * that name the method but not the customer, such as a mandate update
+     * whose PaymentMethod can no longer be read.
+     *
+     * @param string $payment_method_id Gateway payment method ID.
+     * @param string $gateway_slug      Canonical gateway slug.
+     * @return int[] Subscription IDs.
+     */
+    public static function findSubscriptionIdsByGatewayPaymentMethodId(
+        string $payment_method_id,
+        string $gateway_slug
+    ): array {
+        if ('' === $payment_method_id || '' === $gateway_slug) {
+            return [];
+        }
+
+        $subscriptions = self::getPosts([
+            'post_type'      => 'arraysubs_data',
+            'post_status'    => 'any',
+            'posts_per_page' => 50,
+            'meta_query'     => [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+                'relation' => 'AND',
+                [
+                    'key'   => '_gateway_payment_method_id',
+                    'value' => $payment_method_id,
+                ],
+                [
+                    'key'   => '_payment_gateway',
+                    'value' => $gateway_slug,
+                ],
+            ],
+            'fields'         => 'ids',
+        ]);
+
+        return \array_values(\array_unique(\array_filter(\array_map('absint', $subscriptions))));
+    }
+
+    /**
      * Find a subscription by gateway session ID.
      *
      * @param string $session_id The gateway checkout session ID.

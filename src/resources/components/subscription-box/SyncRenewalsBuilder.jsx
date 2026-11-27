@@ -227,7 +227,7 @@ const SyncRenewalsBuilder = ({ sync, schedule, onChange, productContext = false 
 						</strong>
 						<span className="arraysubs-box-field__help">
 							{__(
-								"Leave unchecked to follow the store-wide renewal sync setting. Supported for manual payment gateways and Stripe.",
+								"Leave unchecked to follow the store-wide renewal sync setting. Supported for manual payment gateways, Stripe, and Mollie.",
 								"arraysubs"
 							)}
 						</span>

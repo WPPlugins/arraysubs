@@ -111,6 +111,11 @@ class RestrictionResponse
             $action = 'message';
         }
 
+        // A signed-in visitor cannot sign in again; tell them why they were denied.
+        if ($action === 'login' && is_user_logged_in()) {
+            $action = 'message';
+        }
+
         switch ($action) {
             case 'login':
                 // Redirect to login with return URL

@@ -347,13 +347,17 @@ class PostRestrictionConfig
             || trim((string) ($config['feature'] ?? '')) !== '';
     }
 
-    /** Resolve the selected default/custom message without discarding custom text. */
+    /**
+     * The gate's own message while Use custom message is on, otherwise empty.
+     *
+     * Display sites resolve an empty message to the default for the denied
+     * visitor (see arraysubs_resolve_restricted_message()), so a signed-in
+     * visitor never gets the message written for visitors who are not signed in.
+     */
     public static function message(array $config): string
     {
-        return arraysubs_resolve_restricted_message(
-            rest_sanitize_boolean($config['useDefaultMessage'] ?? true)
-                ? '' : (string) ($config['message'] ?? '')
-        );
+        return rest_sanitize_boolean($config['useDefaultMessage'] ?? true)
+            ? '' : (string) ($config['message'] ?? '');
     }
 
     /**

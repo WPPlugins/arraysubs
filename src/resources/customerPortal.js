@@ -753,8 +753,7 @@ import {
           confirmText:
             window.arraySubsSubscription?.i18n?.confirmSwitchAction ||
             __("Change Plan", "arraysubs"),
-          cancelText:
-            window.arraySubsSubscription?.i18n?.cancel || __("Cancel", "arraysubs"),
+          cancelText: __("Go Back", "arraysubs"),
           variant: "info",
         });
         if (!confirmed) return;
@@ -834,6 +833,7 @@ import {
             confirmText:
               window.arraySubsSubscription?.i18n?.replacePendingSwitchAction ||
               __("Replace", "arraysubs"),
+            cancelText: __("Keep Pending Switch", "arraysubs"),
             variant: "warning",
           });
           if (ok) this.confirm(true);
@@ -1292,6 +1292,7 @@ import {
           max: maxCycles,
           defaultValue: "1",
           confirmText: i18n?.skip_prompt_action || __("Continue", "arraysubs"),
+          cancelText: __("Don't Skip", "arraysubs"),
           validate: (val) => {
             const n = parseInt(val, 10);
             if (isNaN(n) || n < 1 || n > maxCycles) {
@@ -1324,6 +1325,7 @@ import {
             cyclesToSkip,
           ),
         confirmText: i18n?.skip_confirm_action || __("Skip", "arraysubs"),
+        cancelText: __("Don't Skip", "arraysubs"),
         variant: "info",
         loadingText: i18n?.processing || __("Processing…", "arraysubs"),
         onConfirm: () => this.processSkip($btn, cyclesToSkip),
@@ -1343,7 +1345,12 @@ import {
           const message =
             response?.message ||
             i18n?.skip_success ||
-            __("Billing cycle(s) skipped successfully!", "arraysubs");
+            _n(
+              "Billing cycle skipped successfully!",
+              "Billing cycles skipped successfully!",
+              Number(cycles) || 1,
+              "arraysubs",
+            );
           portalToast(message, "success");
           setTimeout(() => window.location.reload(), 600);
           return response;
@@ -1365,6 +1372,7 @@ import {
           i18n?.undo_skip_confirm ||
           __("Undo the skip and restore your original renewal date?", "arraysubs"),
         confirmText: i18n?.undo_skip_action || __("Undo Skip", "arraysubs"),
+        cancelText: __("Keep Skip", "arraysubs"),
         variant: "info",
         loadingText: i18n?.processing || __("Processing…", "arraysubs"),
         onConfirm: () => this.processUndoSkip($btn),
@@ -1436,6 +1444,7 @@ import {
         confirmText:
           window.arraySubsSubscription?.i18n?.reactivateAction ||
           __("Reactivate", "arraysubs"),
+        cancelText: __("Not Now", "arraysubs"),
         variant: "info",
       });
       if (!ok) return;
@@ -1574,6 +1583,7 @@ import {
         confirmText:
           window.arraySubsSubscription?.i18n?.undoCancelAction ||
           __("Undo Cancellation", "arraysubs"),
+        cancelText: __("Keep Cancellation", "arraysubs"),
         variant: "info",
         loadingText: i18n?.processing || __("Processing…", "arraysubs"),
         onConfirm: () =>
@@ -1641,6 +1651,7 @@ import {
         confirmText:
           window.arraySubsSubscription?.i18n?.retryPaymentAction ||
           __("Retry Payment", "arraysubs"),
+        cancelText: __("Not Now", "arraysubs"),
         variant: "warning",
       });
       if (!ok) return;
@@ -1726,6 +1737,7 @@ import {
           max: maxDays,
           defaultValue: String(Math.min(30, maxDays)),
           confirmText: i18n?.pause_duration_action || __("Continue", "arraysubs"),
+          cancelText: __("Don't Pause", "arraysubs"),
           validate: (val) => {
             const n = parseInt(val, 10);
             if (isNaN(n) || n < 1 || n > maxDays) {
@@ -1753,6 +1765,7 @@ import {
             __("Please provide a reason for pausing:", "arraysubs"),
           inputType: "text",
           confirmText: i18n?.pause_reason_action || __("Continue", "arraysubs"),
+          cancelText: __("Don't Pause", "arraysubs"),
           validate: (val) => {
             if (!val) {
               return (
@@ -1773,6 +1786,7 @@ import {
           i18n?.pause_confirm ||
           __("Pause your subscription? You can resume at any time.", "arraysubs"),
         confirmText: i18n?.pause_confirm_action || __("Pause", "arraysubs"),
+        cancelText: __("Don't Pause", "arraysubs"),
         variant: "info",
         loadingText: i18n?.processing || __("Processing…", "arraysubs"),
         onConfirm: () => this.processPause($btn, durationDays, reason),
@@ -1813,6 +1827,7 @@ import {
         title: i18n?.resume_confirm_title || __("Resume Subscription", "arraysubs"),
         message: i18n?.resume_confirm || __("Resume your subscription now?", "arraysubs"),
         confirmText: i18n?.resume_confirm_action || __("Resume", "arraysubs"),
+        cancelText: __("Stay Paused", "arraysubs"),
         variant: "info",
         loadingText: i18n?.processing || __("Processing…", "arraysubs"),
         onConfirm: () => this.processResume($btn),

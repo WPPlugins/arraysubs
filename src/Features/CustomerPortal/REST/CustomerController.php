@@ -791,12 +791,22 @@ class CustomerController extends BaseRestController
         return $ends_with_downgrade
             ? sprintf(
                 /* translators: %d: number of days */
-                __('Shipping address cannot be changed within %d days of your trial ending.', 'arraysubs'),
+                _n(
+                    'Shipping address cannot be changed within %d day of your trial ending.',
+                    'Shipping address cannot be changed within %d days of your trial ending.',
+                    (int) $cutoff_days,
+                    'arraysubs'
+                ),
                 $cutoff_days
             )
             : sprintf(
                 /* translators: %d: number of days */
-                __('Shipping address cannot be changed within %d days of the next payment.', 'arraysubs'),
+                _n(
+                    'Shipping address cannot be changed within %d day of the next payment.',
+                    'Shipping address cannot be changed within %d days of the next payment.',
+                    (int) $cutoff_days,
+                    'arraysubs'
+                ),
                 $cutoff_days
             );
     }

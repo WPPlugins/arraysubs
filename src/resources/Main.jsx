@@ -147,7 +147,6 @@ const EasySetup = lazy(() => import(/* webpackPrefetch: true */ "./pages/EasySet
 import QuickProductHost from "./components/quick-product/QuickProductHost";
 import ModuleGate from "./components/ModuleGate";
 const Overview = lazy(() => import(/* webpackPrefetch: true */ "./pages/Overview/index.jsx"));
-const YouMayNeed = lazy(() => import(/* webpackPrefetch: true */ "./pages/YouMayNeed.jsx"));
 
 // Subscription pages
 const SubscriptionPlans = lazy(() => import(/* webpackPrefetch: true */ "./pages/SubscriptionPlans/index.jsx"));
@@ -601,7 +600,7 @@ const MainContent = () => {
           />
           <Route
             path="/renewal-flow/gateway-logs"
-            element={<GatewayHealthDashboard showCronHealthNotice />}
+            element={<GatewayHealthDashboard showBillingNotices />}
           />
           <Route
             path="/renewal-flow/renewal-failures"
@@ -722,8 +721,6 @@ const MainContent = () => {
               </ModuleGate>
             }
           />
-
-          <Route path="/you-may-need" element={<YouMayNeed />} />
 
           <Route path="/license" element={<License />} />
 

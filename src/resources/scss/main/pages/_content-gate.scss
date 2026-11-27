@@ -26,6 +26,11 @@
       margin-bottom: 8px;
       font-weight: 600;
     }
+
+    // Visitors who are not signed in, then signed-in customers.
+    .arraysubs-fb-richtext-wrapper + .arraysubs-fb-richtext-wrapper {
+      margin-top: 20px;
+    }
   }
 
   &__message-actions {

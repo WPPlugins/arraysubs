@@ -16,7 +16,7 @@ import { useConfirm } from "@libs/confirm-dialog";
 import SpinnerButton from "@libs/confirm-dialog/SpinnerButton";
 import { useToast, ToastContainer } from "@libs/toast";
 import { buildUrl } from "@libs/url";
-import { getProTrialOffer } from "../pro-trial-offer";
+import { getProOffer } from "../pro-offer";
 import BoxConfigEditor from "../subscription-box/BoxConfigEditor";
 import SyncRenewalsBuilder, {
   nominalCycleDays,
@@ -68,7 +68,7 @@ export default function QuickProductWizard({ onClose, subscriptionOnly = false, 
   const [configOpen, setConfigOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [created, setCreated] = useState(null);
-  const proTrial = getProTrialOffer();
+  const proOffer = getProOffer("plan-wizard");
   const busy = useRef(false);
   const dirty = useRef(false);
   const requestId = useRef(window.crypto.randomUUID());
@@ -417,18 +417,18 @@ export default function QuickProductWizard({ onClose, subscriptionOnly = false, 
               </h2>
               <p className="arraysubs-quick-product__created-title">{created.title}</p>
               <div className="arraysubs-quick-product__links">
-                {proTrial.visible && (
+                {proOffer.visible && (
                   <a
-                    className="button button-primary arraysubs-quick-product__link-card arraysubs-quick-product__link-card--trial"
-                    href={proTrial.href}
+                    className="button button-primary arraysubs-quick-product__link-card arraysubs-quick-product__link-card--offer"
+                    href={proOffer.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={proTrial.action}
+                    aria-label={proOffer.action}
                   >
-                    <strong>{proTrial.title}</strong>
-                    <span>{proTrial.description}</span>
-                    <span className="arraysubs-quick-product__trial-action">
-                      {proTrial.action}
+                    <strong>{proOffer.title}</strong>
+                    <span>{proOffer.description}</span>
+                    <span className="arraysubs-quick-product__offer-action">
+                      {proOffer.action}
                     </span>
                   </a>
                 )}
@@ -457,7 +457,7 @@ export default function QuickProductWizard({ onClose, subscriptionOnly = false, 
                   <strong>{__("Edit product", "arraysubs")}</strong>
                   <span>
                     {__(
-                      "Setup upgrade/ downgrade options and more advanced features.",
+                      "Set up upgrade and downgrade options and more advanced features.",
                       "arraysubs",
                     )}
                   </span>

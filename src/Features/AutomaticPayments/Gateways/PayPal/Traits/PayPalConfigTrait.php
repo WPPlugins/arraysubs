@@ -89,6 +89,10 @@ trait PayPalConfigTrait
             // now stores. A wallet-funded subscription has no card to warn
             // about, and simply produces no warning.
             'card_expiry_notice'        => true,
+            // The funding source belongs to the customer's PayPal account and is
+            // changed there. ArraySubs has no PayPal call that swaps it on an
+            // existing subscription, so My Account shows no update link.
+            'payment_method_update'     => false,
             // ArraySubs honours cancel-at-period-end by cancelling the PayPal
             // agreement immediately and keeping local access until the
             // scheduled date — PayPal itself has no scheduled-cancel call, and
@@ -154,6 +158,7 @@ trait PayPalConfigTrait
     public function getUnsupportedCapabilityMessages(): array
     {
         return [
+            'payment_method_update'     => __('The customer changes the card or bank account that pays a PayPal subscription in their own PayPal account. ArraySubs cannot replace it, so My Account shows no update link.', 'arraysubs'),
             'card_auto_update'          => __('The funding source belongs to the customer\'s PayPal account, so PayPal manages card replacement itself and ArraySubs is not told about it.', 'arraysubs'),
             'early_renewal'             => __('PayPal can only capture a balance a subscription already owes; it cannot be asked to charge early. Doing so would also leave PayPal\'s own billing date unchanged, so the customer would be charged twice.', 'arraysubs'),
             'remote_billing_date'       => __('PayPal Subscriptions has no call that moves the next billing date, so skipping a payment or changing the renewal date is not possible for PayPal subscriptions.', 'arraysubs'),

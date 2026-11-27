@@ -229,35 +229,35 @@ class ContentGating
         // Message precedence must follow the gate: an active per-post rule wins.
         $config = PostRestrictionGate::getConfig($post_id);
         if (PostRestrictionConfig::isActive($config)) {
-            return $this->formatRestrictedMessage(PostRestrictionConfig::message($config));
+            return $this->formatRestrictedMessage(arraysubs_restricted_message_for_display(PostRestrictionConfig::message($config)));
         }
 
         // Check for per-post custom message
         $custom_message = get_post_meta($post_id, '_arraysubs_restrict_message', true);
         if (!empty($custom_message)) {
-            return $this->formatRestrictedMessage($custom_message);
+            return $this->formatRestrictedMessage(arraysubs_restricted_message_for_display((string) $custom_message));
         }
 
-        $rule = $this->getDeniedCptRule(get_current_user_id(), $post_id);
+        $user_id = get_current_user_id();
+        $rule = $this->getDeniedCptRule($user_id, $post_id);
         if ($rule !== null) {
-            return $this->formatRestrictedMessage(arraysubs_resolve_rule_restricted_message($rule));
+            return $this->formatRestrictedMessage(
+                arraysubs_rule_restricted_message_for_display($rule, $user_id, arraysubs_get_rule_unlock_timestamp($rule, $user_id))
+            );
         }
 
         // Default message
-        return $this->formatRestrictedMessage('');
+        return $this->formatRestrictedMessage(arraysubs_restricted_message_for_display());
     }
 
     /**
      * Format restricted message HTML
      *
-     * @param string $message Message text.
+     * @param string $message Display-ready message from arraysubs_restricted_message_for_display().
      * @return string
      */
     private function formatRestrictedMessage(string $message): string
     {
-        // Translate the resolved message, then expand merge tags (see expandMergeTags()).
-        $message = $this->processMergeTags(arraysubs_restricted_message_for_display($message));
-
         return sprintf(
             '<div class="arraysubs-restricted-content arraysubs-restricted-post">
                 <div class="arraysubs-restricted-content__message">
@@ -290,13 +290,44 @@ class ContentGating
      */
     public static function expandMergeTags(string $message): string
     {
+        if (strpos($message, '{') === false) {
+            return $message;
+        }
+
         $tags = [
             '{site_name}'    => get_bloginfo('name'),
             '{pricing_link}' => self::pricingUrl(),
-            '{login_link}'   => wp_login_url(),
+            '{login_link}'   => self::loginUrl(),
         ];
 
         return str_replace(array_keys($tags), array_values($tags), $message);
+    }
+
+    /** The sign-in page, returning the visitor to the page they were denied on. */
+    public static function loginUrl(): string
+    {
+        return wp_login_url(self::loginReturnUrl());
+    }
+
+    /** The storefront page to come back to after signing in, or '' when there is none. */
+    private static function loginReturnUrl(): string
+    {
+        if (wp_doing_cron() || (defined('WP_CLI') && WP_CLI)) {
+            return '';
+        }
+
+        $method = isset($_SERVER['REQUEST_METHOD']) ? strtoupper(sanitize_key(wp_unslash($_SERVER['REQUEST_METHOD']))) : 'GET';
+        if (!is_admin() && !wp_doing_ajax() && !(defined('REST_REQUEST') && REST_REQUEST)
+            && in_array($method, ['GET', 'HEAD'], true)) {
+            return RestrictionResponse::currentUrl();
+        }
+
+        // Comment posts, AJAX and REST calls are sent from the page the visitor
+        // is reading; admin screens have no storefront page to return to.
+        $referer = (string) wp_get_raw_referer();
+        $referer = $referer !== '' ? (string) wp_validate_redirect(esc_url_raw($referer), '') : '';
+
+        return $referer !== '' && strpos($referer, admin_url()) !== 0 ? $referer : '';
     }
 
     /** The configured pricing page; the setting may hold a path or an absolute URL. */

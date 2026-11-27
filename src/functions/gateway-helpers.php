@@ -79,6 +79,58 @@ function arraysubs_get_subscription_gateway(int $subscription_id): string
 }
 
 /**
+ * Get the human-readable title of a subscription's payment gateway.
+ *
+ * Gateways with an ArraySubs adapter report their own title ("Stripe").
+ * Manual gateways such as bacs, cheque and cod have no adapter, so this uses
+ * the payment method title stored on the subscription, then the WooCommerce
+ * gateway title, and only then the raw gateway ID.
+ *
+ * @param int    $subscription_id The subscription post ID.
+ * @param string $gateway_slug    Gateway ID; defaults to the subscription's `_payment_gateway`.
+ * @return string Gateway title, or '' when the subscription has no gateway.
+ */
+function arraysubs_get_subscription_gateway_title(int $subscription_id, string $gateway_slug = ''): string
+{
+    if ('' === $gateway_slug && $subscription_id > 0) {
+        $gateway_slug = (string) get_post_meta($subscription_id, '_payment_gateway', true);
+    }
+
+    if ('' === $gateway_slug) {
+        return '';
+    }
+
+    $registry = \ArraySubs\Features\AutomaticPayments\Services\GatewayRegistry::class;
+    $gateway  = class_exists($registry) ? $registry::get($gateway_slug) : null;
+    if ($gateway) {
+        $title = trim(wp_strip_all_tags($gateway->getGatewayTitle()));
+        if ('' !== $title) {
+            return $title;
+        }
+    }
+
+    $stored_title = $subscription_id > 0
+        ? trim(wp_strip_all_tags((string) get_post_meta($subscription_id, '_payment_method_title', true)))
+        : '';
+    if ('' !== $stored_title) {
+        return $stored_title;
+    }
+
+    if (function_exists('WC') && WC()->payment_gateways()) {
+        $wc_gateway = WC()->payment_gateways()->payment_gateways()[$gateway_slug] ?? null;
+
+        if (is_object($wc_gateway) && method_exists($wc_gateway, 'get_title')) {
+            $wc_title = trim(wp_strip_all_tags((string) $wc_gateway->get_title()));
+            if ('' !== $wc_title) {
+                return $wc_title;
+            }
+        }
+    }
+
+    return $gateway_slug;
+}
+
+/**
  * Check if any automatic payment gateways are currently registered and enabled.
  *
  * Queries the core payment registry. Returns false when no automatic gateway

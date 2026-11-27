@@ -31,6 +31,27 @@ function arraysubs_get_renewal_sync_first_charge_mode(): string
 }
 
 /**
+ * Whether a WooCommerce gateway ID is Stripe for Renewal Sync purposes: the
+ * official plugin's `stripe` gateway, any of its `stripe_<type>` sub-gateways
+ * (SEPA Direct Debit, iDEAL, …), or the legacy ArraySubs Stripe slug.
+ *
+ * @param string $gateway_id Payment gateway ID.
+ * @return bool
+ */
+function arraysubs_is_stripe_family_gateway_id(string $gateway_id): bool
+{
+    $gateway_id = sanitize_key($gateway_id);
+
+    if (in_array($gateway_id, ['stripe', 'arraysubs_stripe'], true)) {
+        return true;
+    }
+
+    $stripe_delegate = \ArraySubs\Features\AutomaticPayments\Gateways\Stripe\StripeDelegate::class;
+
+    return class_exists($stripe_delegate) && $stripe_delegate::ownsGatewayId($gateway_id);
+}
+
+/**
  * Determine whether a payment gateway supports synced renewal signup pricing.
  *
  * Core manual/offline gateways and Stripe are supported. Custom manual
@@ -73,7 +94,7 @@ function arraysubs_is_renewal_sync_supported_gateway(string $gateway_id = '', $g
 
     $supported = false;
 
-    if (in_array($gateway_id, ['stripe', 'arraysubs_stripe'], true)) {
+    if (arraysubs_is_stripe_family_gateway_id($gateway_id)) {
         $supported = true;
     } elseif (in_array($gateway_id, ['paypal', 'paddle', 'arraysubs_paypal', 'arraysubs_paddle'], true)) {
         $supported = false;
@@ -389,7 +410,7 @@ function arraysubs_get_renewal_sync_gateway_minimum_amount(string $gateway_id = 
         : (function_exists('get_woocommerce_currency') ? get_woocommerce_currency() : 'USD');
     $minimum_amount = 0.0;
 
-    if (in_array($gateway_id, ['stripe', 'arraysubs_stripe'], true)) {
+    if (arraysubs_is_stripe_family_gateway_id($gateway_id)) {
         $minimums = [
             'BDT' => 6500,
         ];

@@ -6,29 +6,21 @@ defined('ABSPATH') || exit;
 
 require_once __DIR__ . '/OffboardingDelivery.php';
 
-/**
- * Shared offboarding contract, registered independently of product feature boot.
- * New integrations register a slug, plugin file, name, version and email resolver.
- */
+/** ArraySubs deactivation feedback, registered independently of feature boot. */
 final class PluginOffboarding
 {
-    private static array $plugins = [];
-    private static bool $registered = false;
+    public const SLUG = 'arraysubs';
+    private const NONCE_ACTION = 'arraysubs_offboarding_arraysubs';
 
-    public static function register(string $file, string $slug, string $name, string $version, callable $email): void
+    public function __construct(private string $pluginFile, private string $version)
     {
-        self::$plugins[$slug] = compact('file', 'slug', 'name', 'version', 'email');
-        if (self::$registered) {
-            return;
-        }
-        self::$registered = true;
-        add_action('admin_enqueue_scripts', [self::class, 'enqueueAssets']);
-        add_action('wp_ajax_arraysubs_offboarding_help', [self::class, 'requestHelp']);
-        add_action('deactivated_plugin', [self::class, 'deactivated'], 10, 2);
+        add_action('admin_enqueue_scripts', [$this, 'enqueueAssets']);
+        add_action('wp_ajax_arraysubs_offboarding_help', [$this, 'requestHelp']);
+        add_action('deactivated_plugin', [$this, 'deactivated']);
         add_action('wp_loaded', [OffboardingDelivery::class, 'recover']);
     }
 
-    public static function reasons(): array
+    private static function reasons(): array
     {
         return [
             'missing_feature' => __('Missing a feature I am looking for.', 'arraysubs'),
@@ -42,7 +34,7 @@ final class PluginOffboarding
     }
 
     /** Only use the recipient actually configured by Help or onboarding. */
-    public static function subscribedEmail(): string
+    private static function subscribedEmail(): string
     {
         $stored = get_option('arraysubs_plugin_notification_settings', '');
         $settings = is_string($stored) ? json_decode($stored, true) : null;
@@ -64,20 +56,20 @@ final class PluginOffboarding
         return is_string($email) && is_email($email) ? sanitize_email($email) : '';
     }
 
-    /** Build the contact link for the product the administrator is managing. */
-    private static function contactUrl(string $slug): string
+    private static function contactUrl(): string
     {
         return esc_url_raw(add_query_arg([
-            'utm_source'   => 'arraysubspro' === $slug ? 'arraysubs-pro' : 'arraysubs-free',
+            'utm_source'   => 'arraysubs-free',
             'utm_medium'   => 'plugin',
             'utm_campaign' => 'offboarding',
             'utm_content'  => 'deactivation-modal',
         ], 'https://subscriptionplugin.pro/contact/'));
     }
 
-    public static function enqueueAssets(string $hook): void
+    public function enqueueAssets(string $hook): void
     {
-        if ('plugins.php' !== $hook || !current_user_can('activate_plugins')) {
+        $file = plugin_basename($this->pluginFile);
+        if ('plugins.php' !== $hook || !current_user_can('deactivate_plugin', $file)) {
             return;
         }
         $root = dirname(__DIR__, 2) . '/';
@@ -86,41 +78,32 @@ final class PluginOffboarding
             return;
         }
         $asset = require $asset_file;
-        $url = plugin_dir_url($root . 'arraysubs.php') . 'public/build/admin/offboarding';
+        $url = plugin_dir_url($this->pluginFile) . 'public/build/admin/offboarding';
         wp_enqueue_script('arraysubs-offboarding', $url . '.js', $asset['dependencies'], $asset['version'], true);
         wp_enqueue_style('arraysubs-offboarding', $url . '.css', [], $asset['version']);
         wp_set_script_translations('arraysubs-offboarding', 'arraysubs', $root . 'languages');
-        $plugins = [];
-        foreach (self::$plugins as $slug => $plugin) {
-            if (!current_user_can('deactivate_plugin', plugin_basename($plugin['file']))) {
-                continue;
-            }
-            $plugins[] = [
-                'slug' => $slug,
-                'file' => plugin_basename($plugin['file']),
-                'name' => $plugin['name'],
-                'nonce' => wp_create_nonce('arraysubs_offboarding_' . $slug),
-                'contactUrl' => self::contactUrl($slug),
-            ];
-        }
         wp_add_inline_script('arraysubs-offboarding', 'window.arraySubsOffboarding = ' . wp_json_encode([
-            'plugins' => $plugins,
+            'plugin' => [
+                'slug' => self::SLUG,
+                'file' => $file,
+                'nonce' => wp_create_nonce(self::NONCE_ACTION),
+                'contactUrl' => self::contactUrl(),
+            ],
             'reasons' => self::reasons(),
             'ajaxUrl' => admin_url('admin-ajax.php'),
         ]) . ';', 'before');
     }
 
     /** Help requests never deactivate the plugin. */
-    public static function requestHelp(): void
+    public function requestHelp(): void
     {
         $slug = isset($_POST['plugin_slug']) && is_string($_POST['plugin_slug'])
             ? sanitize_key(wp_unslash($_POST['plugin_slug'])) : '';
-        $plugin = self::$plugins[$slug] ?? null;
-        if (!$plugin || !current_user_can('deactivate_plugin', plugin_basename($plugin['file']))) {
+        if (self::SLUG !== $slug || !current_user_can('deactivate_plugin', plugin_basename($this->pluginFile))) {
             wp_send_json_error(['message' => __('You cannot manage this plugin.', 'arraysubs')], 403);
         }
-        check_ajax_referer('arraysubs_offboarding_' . $slug, 'offboarding_nonce');
-        $payload = self::payload($plugin, 'help_requested', true);
+        check_ajax_referer(self::NONCE_ACTION, 'offboarding_nonce');
+        $payload = $this->payload('help_requested', true);
         // Reuse the dialog's event ID for double clicks and retries. Deactivations
         // always get a fresh ID, even when made later from this same page.
         $event_id = isset($_POST['event_id']) && is_string($_POST['event_id'])
@@ -144,21 +127,20 @@ final class PluginOffboarding
     }
 
     /** Captures direct links, bulk deactivations and WP-CLI as well as the dialog. */
-    public static function deactivated(string $file, bool $network_wide): void
+    public function deactivated(string $file): void
     {
-        foreach (self::$plugins as $plugin) {
-            if (plugin_basename($plugin['file']) !== $file) {
-                continue;
-            }
-            try {
-                $nonce = isset($_POST['offboarding_nonce']) && is_string($_POST['offboarding_nonce'])
-                    ? sanitize_text_field(wp_unslash($_POST['offboarding_nonce'])) : '';
-                $feedback = current_user_can('deactivate_plugin', $file)
-                    && wp_verify_nonce($nonce, 'arraysubs_offboarding_' . $plugin['slug']);
-                OffboardingDelivery::enqueue(self::payload($plugin, 'deactivated', (bool) $feedback));
-            } catch (\Throwable $exception) {
-                // Feedback infrastructure must never prevent plugin deactivation.
-            }
+        if (plugin_basename($this->pluginFile) !== $file) {
+            return;
+        }
+
+        try {
+            $nonce = isset($_POST['offboarding_nonce']) && is_string($_POST['offboarding_nonce'])
+                ? sanitize_text_field(wp_unslash($_POST['offboarding_nonce'])) : '';
+            $feedback = current_user_can('deactivate_plugin', $file)
+                && wp_verify_nonce($nonce, self::NONCE_ACTION);
+            OffboardingDelivery::enqueue($this->payload('deactivated', $feedback));
+        } catch (\Throwable $exception) {
+            // Feedback infrastructure must never prevent plugin deactivation.
         }
     }
 
@@ -184,9 +166,9 @@ final class PluginOffboarding
     }
 
     /** Report the first real activation when lifecycle tracking has recorded one. */
-    private static function firstActivatedAt(array $plugin): ?string
+    private static function firstActivatedAt(): ?string
     {
-        $timestamp = get_option($plugin['slug'] . '_first_activated_at', 0);
+        $timestamp = get_option('arraysubs_first_activated_at', 0);
         if (!is_numeric($timestamp) || (int) $timestamp <= 0) {
             return null;
         }
@@ -273,7 +255,7 @@ final class PluginOffboarding
         return trim(str_replace(["\r", "\n", "\0"], ' ', wp_strip_all_tags((string) $value)));
     }
 
-    private static function payload(array $plugin, string $type, bool $feedback): array
+    private function payload(string $type, bool $feedback): array
     {
         $selected = $feedback && isset($_POST['reasons']) && is_array($_POST['reasons'])
             ? array_filter(wp_unslash($_POST['reasons']), 'is_string') : [];
@@ -282,21 +264,20 @@ final class PluginOffboarding
             && isset($_POST['other_reason']) && is_string($_POST['other_reason'])
             ? sanitize_textarea_field(wp_unslash($_POST['other_reason'])) : '';
         $other = self::limitFeedbackText($other);
-        $email = call_user_func($plugin['email']);
         $payload = [
             'event_id' => wp_generate_uuid4(),
-            'plugin_slug' => $plugin['slug'],
-            'plugin_version' => $plugin['version'],
+            'plugin_slug' => self::SLUG,
+            'plugin_version' => $this->version,
             'event_type' => $type,
             'reasons' => $reasons,
             'other_reason' => $other,
-            'email' => is_string($email) && is_email($email) ? sanitize_email($email) : '',
+            'email' => self::subscribedEmail(),
             'site_url' => home_url('/'),
             'occurred_at' => gmdate('Y-m-d\TH:i:s\Z'),
         ];
 
         if ('deactivated' === $type) {
-            $payload['first_activated_at'] = self::firstActivatedAt($plugin);
+            $payload['first_activated_at'] = self::firstActivatedAt();
             $payload['installed_plugins'] = self::installedPlugins();
         }
 

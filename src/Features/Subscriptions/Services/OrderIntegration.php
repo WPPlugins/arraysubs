@@ -40,6 +40,7 @@ use ArraySubs\Supports\ActionScheduler;
 use ArraySubs\Supports\GatewayMetaStore;
 use ArraySubs\Features\AutomaticPayments\Services\PaymentMetaNormalizer;
 use ArraySubs\Features\AutomaticPayments\Services\BillingClockOwnership;
+use ArraySubs\Features\AutomaticPayments\Services\GatewayRegistry;
 use ArraySubs\Features\AutomaticPayments\Services\GatewayResolver;
 use ArraySubs\Features\AutomaticPayments\Services\RemoteBillingDateCoordinator;
 use ArraySubs\Features\RecurringBilling\Services\RenewalScheduler;
@@ -1158,9 +1159,11 @@ class OrderIntegration
             return;
         }
 
-        // Automatic payment subscription — validate gateway availability
-        $is_gateway_available = function_exists('arraysubs_is_automatic_payment_subscription')
-            && arraysubs_is_automatic_payment_subscription($subscription_id);
+        // Automatic payment subscription — validate gateway availability.
+        // Availability is the gateway's presence, not the subscription's
+        // automatic classification: a binding the gateway refuses (errored)
+        // is reported by the status check below and keeps its marker.
+        $is_gateway_available = GatewayRegistry::isRegistered((string) $payment_gateway);
 
         if (!$is_gateway_available) {
             // Gateway was set but is no longer registered/enabled (Pro deactivated or gateway disabled)

@@ -682,8 +682,15 @@ class EcommerceRestriction
 				exit;
 
 			case 'redirect_login':
-				$redirect_to = RestrictionResponse::currentUrl();
-				wp_safe_redirect(wp_login_url($redirect_to));
+				// A signed-in customer cannot sign in again; show why they were denied.
+				if (is_user_logged_in()) {
+					(new RestrictionResponse())->deny(array(
+						'action' => '403',
+						'message' => $this->getRestrictionMessage($restriction['rule']),
+					));
+					break;
+				}
+				wp_safe_redirect(wp_login_url(RestrictionResponse::currentUrl()));
 				exit;
 
 			case 'redirect_page':
@@ -1266,7 +1273,7 @@ class EcommerceRestriction
 		$message = __('This product is restricted to members only.', 'arraysubs');
 		if ('404' === $action) {
 			$message = __('Product not found.', 'arraysubs');
-		} elseif ('redirect_login' === $action) {
+		} elseif ('redirect_login' === $action && ! is_user_logged_in()) {
 			$message = __('This product is available to members only. Please log in to continue.', 'arraysubs');
 		} elseif ('redirect_page' === $action && ! empty($redirect_url)) {
 			$message = __('This product is available to members only. Please follow the configured access page.', 'arraysubs');
@@ -1405,7 +1412,9 @@ class EcommerceRestriction
 		$rule = $restriction['rule'];
 
 		// REST data never reaches a page output buffer, so translate it here.
-		$message = arraysubs_translate_dynamic_html(arraysubs_resolve_rule_restricted_message($rule), null, 'html');
+		$message = ContentGating::expandMergeTags(
+			arraysubs_translate_dynamic_html(arraysubs_resolve_rule_restricted_message($rule), null, 'html')
+		);
 
 		return array(
 			'ecommerce_restricted' => ! $restriction['has_access'],

@@ -285,6 +285,8 @@ function arraysubs_get_default_settings(): array
             'enabled' => true,
             'default_redirect_url' => '/pricing',
             'default_message' => 'This content is restricted. Please subscribe to access.',
+            // Empty uses the built-in message for signed-in visitors without access.
+            'default_member_message' => '',
             'cache_compatibility' => true,
             'role_mapping_rules' => [],
             'url_rules' => [],

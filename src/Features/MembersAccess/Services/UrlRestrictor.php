@@ -30,12 +30,13 @@ class UrlRestrictor
             return false;
         }
 
+        $user_id = get_current_user_id();
         $rule = $this->getMatchingRule($this->getCurrentUrl());
-        if ($rule === null || $this->userHasAccess(get_current_user_id(), $rule)) {
+        if ($rule === null || $this->userHasAccess($user_id, $rule)) {
             return false;
         }
 
-        $rule['message'] = arraysubs_rule_restricted_message_for_display($rule);
+        $rule['message'] = arraysubs_rule_restricted_message_for_display($rule, $user_id, arraysubs_get_rule_unlock_timestamp($rule, $user_id));
         (new RestrictionResponse())->deny($rule);
         return true;
     }

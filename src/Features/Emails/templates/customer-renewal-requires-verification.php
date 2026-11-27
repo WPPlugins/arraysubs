@@ -39,17 +39,21 @@ printf(
             <th class="td" scope="row" style="text-align:left;"><?php esc_html_e('Payment amount', 'arraysubs'); ?></th>
             <td class="td" style="text-align:left;"><?php echo esc_html($arraysubs_payment_amount); ?></td>
         </tr>
-        <?php if (! empty($arraysubs_card_last4)) : ?>
+        <?php if (! empty($arraysubs_payment_method_title) || ! empty($arraysubs_card_last4)) : ?>
             <tr>
                 <th class="td" scope="row" style="text-align:left;"><?php esc_html_e('Payment Method', 'arraysubs'); ?></th>
                 <td class="td" style="text-align:left;">
                     <?php
-                    printf(
-                        /* translators: 1: card brand, 2: last four digits. */
-                        esc_html__('%1$s ending in %2$s', 'arraysubs'),
-                        esc_html(ucfirst($arraysubs_card_brand ?: __('Card', 'arraysubs'))),
-                        esc_html($arraysubs_card_last4)
-                    );
+                    if (! empty($arraysubs_payment_method_title)) {
+                        echo esc_html($arraysubs_payment_method_title);
+                    } else {
+                        printf(
+                            /* translators: 1: card brand, 2: last four digits. */
+                            esc_html__('%1$s ending in %2$s', 'arraysubs'),
+                            esc_html(ucfirst($arraysubs_card_brand ?: __('Card', 'arraysubs'))),
+                            esc_html($arraysubs_card_last4)
+                        );
+                    }
                     ?>
                 </td>
             </tr>

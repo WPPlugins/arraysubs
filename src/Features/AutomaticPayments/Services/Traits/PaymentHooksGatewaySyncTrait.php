@@ -358,7 +358,11 @@ trait PaymentHooksGatewaySyncTrait
             $subscription_id,
             empty($changes)
                 ? 'Gateway sync completed: no changes required.'
-                : sprintf('Gateway sync applied %d change(s): %s', count($changes), implode('; ', $changes))
+                : sprintf(
+                    1 === count($changes) ? 'Gateway sync applied %d change: %s' : 'Gateway sync applied %d changes: %s',
+                    count($changes),
+                    implode('; ', $changes)
+                )
         );
 
         return [

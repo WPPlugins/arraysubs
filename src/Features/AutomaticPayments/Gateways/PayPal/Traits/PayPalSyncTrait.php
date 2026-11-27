@@ -276,18 +276,19 @@ trait PayPalSyncTrait
             'last4'       => $last4,
             'expiry'      => '',
             'is_expired'  => false,
-            'can_update'  => true,
+            'can_update'  => false,
             'update_url'  => '',
-            'update_type' => 'reauthorize',
+            'update_type' => '',
         ];
     }
 
     /**
      * Get payment method update mechanism.
      *
-     * PayPal requires a new Billing Agreement approval. The existing PayPal
-     * subscription must be cancelled and a new one created, which is
-     * a disruptive process.
+     * PayPal subscriptions are paid from the customer's own PayPal account,
+     * where the customer changes the card or bank account. There is no
+     * merchant-side swap, so the capability is declared false and this
+     * returns the reason instead of an update path.
      *
      * @param int   $subscription_id The subscription ID.
      * @param array $context         Update context.
@@ -296,10 +297,10 @@ trait PayPalSyncTrait
     public function getPaymentMethodUpdateMechanism(int $subscription_id, array $context = []): array
     {
         return [
-            'success' => true,
-            'type'    => 'reauthorize',
+            'success' => false,
+            'type'    => '',
             'url'     => '',
-            'message' => __('To update your PayPal payment method, a new PayPal authorization is required. Your current subscription will be migrated to the new payment source.', 'arraysubs'),
+            'message' => $this->getUnsupportedCapabilityMessages()['payment_method_update'],
             'raw'     => [],
         ];
     }

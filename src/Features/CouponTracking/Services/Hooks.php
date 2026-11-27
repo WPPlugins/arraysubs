@@ -613,8 +613,11 @@ class Hooks
 
             if ('recurring' === $duration) {
                 if ($cycles > 0) {
-                    /* translators: %d: number of cycles */
-                    $note_parts[] = sprintf(esc_html__('Duration: recurring for %d cycle(s).', 'arraysubs'), $cycles);
+                    $note_parts[] = sprintf(
+                        /* translators: %d: number of cycles */
+                        esc_html(_n('Duration: recurring for %d cycle.', 'Duration: recurring for %d cycles.', (int) $cycles, 'arraysubs')),
+                        $cycles
+                    );
                     if ($count_initial) {
                         $note_parts[] = esc_html__('Initial checkout will count as one cycle after the parent order is successfully paid.', 'arraysubs');
                     }
@@ -914,7 +917,12 @@ class Hooks
                 $subscription_id,
                 sprintf(
                     /* translators: 1: coupon code, 2: remaining cycles after counting the initial checkout. */
-                    esc_html__('Coupon "%1$s" counted against the initial checkout. %2$d discount cycle(s) remaining.', 'arraysubs'),
+                    esc_html(_n(
+                        'Coupon "%1$s" counted against the initial checkout. %2$d discount cycle remaining.',
+                        'Coupon "%1$s" counted against the initial checkout. %2$d discount cycles remaining.',
+                        (int) $new_remaining,
+                        'arraysubs'
+                    )),
                     $coupon_code,
                     $new_remaining
                 ),
@@ -931,7 +939,12 @@ class Hooks
             $subscription_id,
             sprintf(
                 /* translators: 1: coupon code, 2: remaining cycles after the successful renewal payment. */
-                esc_html__('Coupon "%1$s" used for this renewal. %2$d discount cycle(s) remaining.', 'arraysubs'),
+                esc_html(_n(
+                    'Coupon "%1$s" used for this renewal. %2$d discount cycle remaining.',
+                    'Coupon "%1$s" used for this renewal. %2$d discount cycles remaining.',
+                    (int) $new_remaining,
+                    'arraysubs'
+                )),
                 $coupon_code,
                 $new_remaining
             ),

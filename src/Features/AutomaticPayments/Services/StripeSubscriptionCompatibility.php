@@ -13,6 +13,8 @@ namespace ArraySubs\Features\AutomaticPayments\Services;
 
 defined('ABSPATH') || exit;
 
+use ArraySubs\Features\AutomaticPayments\Gateways\Stripe\StripeDelegate;
+
 /**
  * Stripe subscription compatibility service.
  */
@@ -799,7 +801,7 @@ class StripeSubscriptionCompatibility
 
         if (
             'yes' !== (string) $order->get_meta('_is_renewal_order', true)
-            || 'stripe' !== (string) $order->get_payment_method()
+            || ! StripeDelegate::ownsGatewayId((string) $order->get_payment_method())
         ) {
             return false;
         }
@@ -2593,7 +2595,7 @@ class StripeSubscriptionCompatibility
     {
         if (
             ! $order instanceof \WC_Order
-            || 'stripe' !== $order->get_payment_method()
+            || ! StripeDelegate::ownsGatewayId((string) $order->get_payment_method())
             || ! class_exists('\WC_Payment_Tokens')
         ) {
             return;

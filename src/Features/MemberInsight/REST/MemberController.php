@@ -661,6 +661,9 @@ class MemberController extends BaseRestController
             $product = wc_get_product($product_id);
             $recurring_amount = arraysubs_get_subscription_effective_recurring_amount($subscription->ID);
             $currency = get_post_meta($subscription->ID, '_currency', true) ?: get_woocommerce_currency();
+            $billing_period = (string) get_post_meta($subscription->ID, '_billing_period', true);
+            $billing_interval = get_post_meta($subscription->ID, '_billing_interval', true);
+            $next_payment_date = (string) get_post_meta($subscription->ID, '_next_payment_date', true);
 
             $results[] = [
                 'id'                    => $subscription->ID,
@@ -668,14 +671,20 @@ class MemberController extends BaseRestController
                 'status_label'          => $this->getStatusLabel($subscription->post_status),
                 'product_name'          => $product ? $product->get_name() : __('(Deleted Product)', 'arraysubs'),
                 'product_id'            => (int) $product_id,
-                'billing_period'        => get_post_meta($subscription->ID, '_billing_period', true),
-                'billing_interval'      => get_post_meta($subscription->ID, '_billing_interval', true),
+                'billing_period'        => $billing_period,
+                'billing_interval'      => $billing_interval,
+                'billing_label'         => '' !== $billing_period
+                    ? arraysubs_format_billing_period($billing_interval, $billing_period)
+                    : '',
                 'total'                 => $recurring_amount,
                 'total_formatted'       => wc_price($recurring_amount, ['currency' => $currency]),
                 'currency'              => $currency,
                 'payment_gateway'       => get_post_meta($subscription->ID, '_payment_gateway', true),
                 'start_date'            => get_post_meta($subscription->ID, '_start_date', true),
-                'next_payment_date'     => get_post_meta($subscription->ID, '_next_payment_date', true),
+                'next_payment_date'     => $next_payment_date,
+                'next_payment_date_formatted' => '' !== $next_payment_date
+                    ? arraysubs_format_date_local($next_payment_date, \get_option('date_format'))
+                    : '',
                 'end_date'              => get_post_meta($subscription->ID, '_end_date', true),
                 'trial_end_date'        => get_post_meta($subscription->ID, '_trial_end_date', true),
                 'created_date'          => $subscription->post_date,

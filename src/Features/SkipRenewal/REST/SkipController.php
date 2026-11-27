@@ -445,7 +445,12 @@ class SkipController extends BaseRestController
             200,
             sprintf(
                 /* translators: %d: number of cycles skipped */
-                __('Successfully skipped %d renewal cycle(s).', 'arraysubs'),
+                _n(
+                    'Successfully skipped %d renewal cycle.',
+                    'Successfully skipped %d renewal cycles.',
+                    (int) $cycles,
+                    'arraysubs'
+                ),
                 $cycles
             )
         );
@@ -557,7 +562,12 @@ class SkipController extends BaseRestController
             200,
             sprintf(
                 /* translators: %d: new number of cycles */
-                __('Skip modified to %d cycle(s).', 'arraysubs'),
+                _n(
+                    'Skip modified to %d cycle.',
+                    'Skip modified to %d cycles.',
+                    (int) $new_cycles,
+                    'arraysubs'
+                ),
                 $new_cycles
             )
         );

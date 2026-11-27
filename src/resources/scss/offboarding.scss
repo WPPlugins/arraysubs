@@ -30,15 +30,6 @@
       margin: 2px 0 0;
       accent-color: var(--wp-admin-theme-color);
 
-      &:checked::before {
-        content: "";
-        width: 12px;
-        height: 12px;
-        margin: 1px;
-        background: var(--wp-admin-theme-color);
-        clip-path: polygon(14% 44%, 0 59%, 38% 94%, 100% 24%, 84% 9%, 35% 65%);
-      }
-
       &:focus {
         border-color: var(--wp-admin-theme-color);
         box-shadow: 0 0 0 1px var(--wp-admin-theme-color);
@@ -63,11 +54,10 @@
     }
   }
 
-  &__disclosure {
+  &__message {
     margin: 18px 0;
-    color: #646970;
-    font-size: 12px;
-    line-height: 1.6;
+    font-size: 14px;
+    line-height: 1.5;
   }
 
   &__actions {

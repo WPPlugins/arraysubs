@@ -268,22 +268,27 @@
   text-transform: uppercase;
   font-weight: 500;
 
-  &--refund {
+  // One modifier per source the Pro ledger writes
+  // (ArraySubsPro CreditManager::SOURCE_*).
+  &--refund,
+  &--reversal {
     background: #e3f2fd;
     color: #1976d2;
   }
 
-  &--admin {
+  &--admin,
+  &--promotional {
     background: #f3e5f5;
     color: #7b1fa2;
   }
 
-  &--subscription {
+  &--downgrade {
     background: #e8f5e9;
     color: #388e3c;
   }
 
-  &--order {
+  &--order_applied,
+  &--renewal_applied {
     background: #fff3e0;
     color: #f57c00;
   }
@@ -293,7 +298,7 @@
     color: #c2185b;
   }
 
-  &--expiration {
+  &--expired {
     background: #ffebee;
     color: #c62828;
   }

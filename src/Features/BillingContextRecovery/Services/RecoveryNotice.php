@@ -32,28 +32,29 @@ class RecoveryNotice
     private const OPTION_DISMISSED = 'arraysubs_billing_recovery_notice_dismissed';
 
     /**
-     * Render the summary notice.
+     * Build the billing recovery summary for the billing diagnostics screens.
      *
-     * @return void
+     * @param string $return_url URL with the Gateway health fragment when rendered in the app.
+     * @return string Escaped notice markup, or an empty string when hidden.
      */
-    public static function render(): void
+    public static function getAdminNoticeHtml(string $return_url = ''): string
     {
         if (! current_user_can('manage_woocommerce') && ! current_user_can('manage_options')) {
-            return;
+            return '';
         }
 
         if (! RecoveryState::sweepComplete()) {
-            return;
+            return '';
         }
 
         if ((int) get_option(self::OPTION_DISMISSED, 0) >= RecoveryState::GENERATION) {
-            return;
+            return '';
         }
 
         $summary = RecoveryState::summary();
 
         if ([] === $summary) {
-            return;
+            return '';
         }
 
         $repaired = (int) ($summary[RecoveryState::STATE_REPAIRED_NO_CHARGE_NEEDED] ?? 0)
@@ -66,7 +67,7 @@ class RecoveryNotice
         $failed   = (int) ($summary[RecoveryState::STATE_FAILED_PERMANENT] ?? 0);
 
         if (0 === $repaired + $charged + $reconciled + $auth + $needs_pm + $declined + $failed) {
-            return;
+            return '';
         }
 
         $action_required = $auth + $needs_pm + $failed;
@@ -165,10 +166,14 @@ class RecoveryNotice
             );
         }
 
-        $dismiss_url = wp_nonce_url(
-            admin_url('admin-post.php?action=arraysubs_dismiss_recovery_notice'),
-            'arraysubs_dismiss_recovery_notice'
-        );
+        $dismiss_url = admin_url('admin-post.php?action=arraysubs_dismiss_recovery_notice');
+        if ('' !== $return_url) {
+            // Browsers omit the hash route from the HTTP Referer header.
+            $dismiss_url = add_query_arg('_wp_http_referer', rawurlencode($return_url), $dismiss_url);
+        }
+        $dismiss_url = wp_nonce_url($dismiss_url, 'arraysubs_dismiss_recovery_notice');
+
+        ob_start();
 
         printf(
             '<div class="notice %1$s"><p><strong>%2$s</strong></p><ul style="list-style:disc;margin-left:20px;">',
@@ -185,6 +190,8 @@ class RecoveryNotice
             esc_url($dismiss_url),
             esc_html__('Dismiss', 'arraysubs')
         );
+
+        return (string) ob_get_clean();
     }
 
     /**

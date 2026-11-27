@@ -43,7 +43,8 @@ trait PaymentHooksRenewalsTrait
                 (int) ($charge['amount'] ?? 0),
                 (string) ($charge['currency'] ?? '')
             );
-            $aliases = ['stripe'];
+            $stripe  = GatewayResolver::resolveBySlug('stripe');
+            $aliases = $stripe instanceof StripeDelegate ? $stripe->completionGatewayIds() : ['stripe'];
         } elseif ('mollie' === $gateway_slug) {
             $mollie  = GatewayResolver::resolveBySlug('mollie');
             $aliases = $mollie instanceof MollieDelegate
@@ -137,16 +138,21 @@ trait PaymentHooksRenewalsTrait
                 (int) ($raw['amount_received'] ?? $raw['amount'] ?? 0),
                 (string) ($raw['currency'] ?? '')
             );
+            $stripe   = GatewayResolver::resolveBySlug('stripe');
+            $aliases  = $stripe instanceof StripeDelegate ? $stripe->completionGatewayIds() : ['stripe'];
 
             return ProviderPaymentCompletion::complete(
                 $subscription_id,
                 $order,
                 [
                     'transaction_id'               => (string) ($verification['transaction_id'] ?? ''),
+                    // The renewal's own PaymentIntent: lets a debit the official
+                    // plugin put on hold while it settled be completed too.
+                    'intent_id'                    => (string) ($raw['id'] ?? ''),
                     'order_id'                     => (int) ($metadata['order_id'] ?? 0),
                     'subscription_id'              => (int) ($metadata['subscription_id'] ?? 0),
-                    'allowed_order_gateways'       => ['stripe'],
-                    'allowed_subscription_gateways'=> ['stripe'],
+                    'allowed_order_gateways'       => $aliases,
+                    'allowed_subscription_gateways'=> $aliases,
                     'site_url'                     => (string) ($metadata['site_url'] ?? ''),
                     'amount'                       => $amount,
                     'currency'                     => (string) ($raw['currency'] ?? ''),
@@ -335,7 +341,22 @@ trait PaymentHooksRenewalsTrait
 
         $deadline_ts = strtotime($deadline . ' UTC');
 
-        return false !== $deadline_ts && $deadline_ts > time();
+        if (false === $deadline_ts) {
+            return false;
+        }
+
+        // A Stripe renewal still processing at its deadline (a SEPA debit
+        // past the usual window) is given one more day by the 6-hourly
+        // reconcile sweep. Dunning tolerates that sweep's lag, as the Pay
+        // page guard already does, so the debit is not read as unpaid in
+        // the hours between the deadline and the extension.
+        $settling_intent = (string) $order->get_meta(StripeDelegate::SETTLING_INTENT_META, true);
+        $reconcile_grace = '' !== $settling_intent
+            && hash_equals($settling_intent, (string) $order->get_meta('_stripe_intent_id', true))
+            ? DAY_IN_SECONDS
+            : 0;
+
+        return $deadline_ts + $reconcile_grace > time();
     }
 
     /**

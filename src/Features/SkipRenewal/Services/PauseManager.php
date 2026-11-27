@@ -144,7 +144,12 @@ class PauseManager
                     'can_pause'          => false,
                     'reason'             => sprintf(
                         /* translators: %d: days remaining until pause is allowed */
-                        __('Cannot pause again for %d more day(s).', 'arraysubs'),
+                        _n(
+                            'Cannot pause again for %d more day.',
+                            'Cannot pause again for %d more days.',
+                            (int) $days_remaining,
+                            'arraysubs'
+                        ),
                         $days_remaining
                     ),
                     'max_duration_days'  => 0,

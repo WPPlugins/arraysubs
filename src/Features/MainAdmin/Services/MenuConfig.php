@@ -9,6 +9,8 @@
 
 namespace ArraySubs\Features\MainAdmin\Services;
 
+use ArraySubs\Supports\Config;
+
 if (!defined('ABSPATH')) {
     exit;
 }
@@ -109,8 +111,7 @@ class MenuConfig
             [
                 'id' => 'you-may-need',
                 'title' => __('You may need', 'arraysubs'),
-                'icon' => 'Sparkles',
-                'path' => '/you-may-need',
+                'url' => Config::get('plugin.website_url'),
                 // Free-plugin only: hidden when ArraySubs Pro is installed and active.
                 'visiblity' => defined('ARRAYSUBSPRO_VERSION') ? 0 : 1,
             ],

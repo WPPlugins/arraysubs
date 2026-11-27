@@ -118,7 +118,7 @@ class SubscriptionMethodFilter
      */
     public function getRenewalSyncStripeMinimumAmount(float $minimum_amount, string $gateway_id, string $currency, $gateway): float
     {
-        if (! in_array(sanitize_key($gateway_id), ['stripe', 'arraysubs_stripe'], true)) {
+        if (! arraysubs_is_stripe_family_gateway_id($gateway_id)) {
             return $minimum_amount;
         }
 

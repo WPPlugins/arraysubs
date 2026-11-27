@@ -96,7 +96,6 @@ class CronHealthMonitor
      */
     public function __construct()
     {
-        add_action('admin_notices', [$this, 'renderAdminNotice']);
         add_filter('site_status_tests', [$this, 'registerSiteHealthTest']);
         add_action('action_scheduler_after_execute', [$this, 'recordLateExecution'], 10, 2);
         add_action('admin_init', [$this, 'maybeHandleRecheck']);
@@ -440,7 +439,7 @@ class CronHealthMonitor
 
         return [
             'mode'    => 'wp_cron',
-            'summary' => __("WordPress's built-in cron only runs when somebody visits/ loads a page. On a low-traffic store, renewals are not charged until the next visitor arrives.", 'arraysubs'),
+            'summary' => __("WordPress's built-in cron only runs when somebody visits a page. On a low-traffic store, renewals are not charged until the next visitor arrives.", 'arraysubs'),
         ];
     }
 
@@ -504,22 +503,7 @@ class CronHealthMonitor
     }
 
     /**
-     * Render the stalled-queue notice on screens an administrator actually visits.
-     *
-     * @return void
-     */
-    public function renderAdminNotice(): void
-    {
-        if (! $this->isRelevantScreen()) {
-            return;
-        }
-
-        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Notice markup is escaped by getAdminNoticeHtml().
-        echo self::getAdminNoticeHtml();
-    }
-
-    /**
-     * Build the shared notice for Scheduled Actions and the React Gateway Logs page.
+     * Build the scheduled jobs notice for the billing diagnostics screens.
      *
      * @param string $return_fragment Hash route to preserve on notice action links.
      * @return string Escaped notice markup, or an empty string when hidden or healthy.
@@ -646,28 +630,6 @@ class CronHealthMonitor
         }
 
         return $lines;
-    }
-
-    /**
-     * Render the native notice on Site Health Status and WooCommerce Scheduled Actions.
-     * The React app mounts its copy exclusively on the Gateway Logs route.
-     *
-     * @return bool
-     */
-    private function isRelevantScreen(): bool
-    {
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display-only screen detection.
-        $page = isset($_GET['page']) ? sanitize_key(wp_unslash($_GET['page'])) : '';
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display-only tab detection.
-        $tab = isset($_GET['tab']) ? sanitize_key(wp_unslash($_GET['tab'])) : '';
-
-        $screen = function_exists('get_current_screen') ? get_current_screen() : null;
-
-        if ($screen instanceof \WP_Screen && 'site-health' === $screen->id) {
-            return '' === $tab;
-        }
-
-        return 'wc-status' === $page && 'action-scheduler' === $tab;
     }
 
     // ─── Site Health ─────────────────────────────────────────────────────

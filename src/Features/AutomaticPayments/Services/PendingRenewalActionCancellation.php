@@ -164,6 +164,11 @@ final class PendingRenewalActionCancellation
             get_post_meta($subscription_id, '_payment_gateway', true)
             ?: get_post_meta($subscription_id, '_payment_method', true)
         ));
+        // A subscription or order stamped with a `stripe_<type>` sub-gateway
+        // is a Stripe one for every decision below.
+        if (StripeDelegate::ownsGatewayId($subscription_gateway)) {
+            $subscription_gateway = 'stripe';
+        }
         $subscription_action = (string) get_post_meta(
             $subscription_id,
             '_arraysubs_payment_action_intent_id',
@@ -207,7 +212,7 @@ final class PendingRenewalActionCancellation
         }
 
         $order_gateway = sanitize_key((string) $order->get_payment_method());
-        if ('stripe' !== $order_gateway && 'stripe' !== $subscription_gateway) {
+        if (! StripeDelegate::ownsGatewayId($order_gateway) && 'stripe' !== $subscription_gateway) {
             return false;
         }
 

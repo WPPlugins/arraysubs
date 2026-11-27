@@ -14,6 +14,7 @@ defined('ABSPATH') || exit;
 
 use ArraySubs\Supports\ActionScheduler;
 use ArraySubs\Supports\GatewayMetaStore;
+use ArraySubs\Features\AutomaticPayments\Gateways\Stripe\StripeDelegate;
 use ArraySubs\Features\AutomaticPayments\Services\GatewayResolver;
 use ArraySubs\Features\AutomaticPayments\Services\PaymentLoggingService;
 use ArraySubs\Features\AutomaticPayments\Services\PaymentMetaNormalizer;
@@ -184,7 +185,7 @@ trait PaymentHooksGatewayMetaTrait
             ! $subscription instanceof \WP_Post
             || ! $order instanceof \WC_Order
             || GatewayMetaStore::isDetached($subscription_id)
-            || ($is_official_stripe_retry && 'stripe' !== (string) $order->get_payment_method())
+            || ($is_official_stripe_retry && ! StripeDelegate::ownsGatewayId((string) $order->get_payment_method()))
             || ('' !== $event_id && ! preg_match('/^evt_[A-Za-z0-9_\-]+$/', $event_id))
             || ! in_array(
                 $subscription_id,

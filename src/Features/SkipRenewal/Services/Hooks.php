@@ -353,7 +353,12 @@ class Hooks
 
         $note = sprintf(
             /* translators: 1: User display name, 2: Old cycle count, 3: New cycle count, 4: New payment date */
-            __('Skip modified by %1$s from %2$d to %3$d cycles. New payment date: %4$s.', 'arraysubs'),
+            _n(
+                'Skip modified by %1$s from %2$d to %3$d cycle. New payment date: %4$s.',
+                'Skip modified by %1$s from %2$d to %3$d cycles. New payment date: %4$s.',
+                (int) $new_cycles,
+                'arraysubs'
+            ),
             $user_display,
             $old_cycles,
             $new_cycles,

@@ -11,21 +11,41 @@
 defined('ABSPATH') || exit;
 
 /**
- * Resolve a content restriction message: custom, global, then built-in default.
+ * Resolve a content restriction message: the gate or rule's own message, then
+ * the default for the denied visitor, then the built-in default.
+ *
+ * Visitors who are not signed in get the Content Gate default message. Signed-in
+ * visitors get the signed-in default instead, so they are never asked to sign
+ * in; one still inside a rule's Timing delay is told when the content unlocks.
  *
  * Never translates, so admin screens and REST payloads keep the saved text;
  * page output uses arraysubs_restricted_message_for_display().
  *
- * @param string $message Optional message supplied by the gate or access rule.
+ * @param string   $message    Optional message supplied by the gate or access rule.
+ * @param int|null $user_id    Denied visitor; null means the current user, 0 a visitor who is not signed in.
+ * @param int|null $unlocks_at UTC timestamp when a rule's Timing delay unlocks the content for this visitor.
  * @return string Safe HTML, without a surrounding notice container.
  */
-function arraysubs_resolve_restricted_message(string $message = ''): string
+function arraysubs_resolve_restricted_message(string $message = '', ?int $user_id = null, ?int $unlocks_at = null): string
 {
-    $candidates = [
-        $message,
-        (string) arraysubs_get_setting('members_access.default_message', ''),
-        __('This content is restricted. Please subscribe to access.', 'arraysubs'),
-    ];
+    $signed_in = ($user_id ?? get_current_user_id()) > 0;
+    $candidates = [$message];
+
+    if ($signed_in && $unlocks_at !== null && $unlocks_at > 0) {
+        $candidates[] = esc_html(sprintf(
+            /* translators: %s: date and time the content unlocks */
+            __('This content unlocks for you on %s.', 'arraysubs'),
+            arraysubs_format_timestamp_local($unlocks_at)
+        ));
+    }
+
+    if ($signed_in) {
+        $candidates[] = (string) arraysubs_get_setting('members_access.default_member_message', '');
+        $candidates[] = __('Your account does not include this content yet. Subscribe or upgrade your plan to access it.', 'arraysubs');
+    } else {
+        $candidates[] = (string) arraysubs_get_setting('members_access.default_message', '');
+        $candidates[] = __('This content is restricted. Please subscribe to access.', 'arraysubs');
+    }
 
     foreach ($candidates as $candidate) {
         $html = wp_kses_post($candidate);
@@ -40,43 +60,81 @@ function arraysubs_resolve_restricted_message(string $message = ''): string
 }
 
 /**
- * Resolve a Member Access rule's enabled custom message or the shared default.
+ * Resolve a Member Access rule's enabled custom message or the visitor's default.
  *
- * @param array $rule Saved access rule.
+ * @param array    $rule       Saved access rule.
+ * @param int|null $user_id    Denied visitor; null means the current user.
+ * @param int|null $unlocks_at UTC timestamp when the rule's Timing delay unlocks it for this visitor.
  * @return string Safe message HTML.
  */
-function arraysubs_resolve_rule_restricted_message(array $rule): string
+function arraysubs_resolve_rule_restricted_message(array $rule, ?int $user_id = null, ?int $unlocks_at = null): string
 {
     return arraysubs_resolve_restricted_message(
         rest_sanitize_boolean($rule['custom_message_enabled'] ?? false)
             ? (string) ($rule['message'] ?? '')
-            : ''
+            : '',
+        $user_id,
+        $unlocks_at
     );
 }
 
 /**
- * Resolve a restriction message for page output, translated for the visitor.
+ * When a signed-in visitor meets a content rule's conditions and only its
+ * Timing (drip) delay still holds the content back, return when it unlocks.
+ *
+ * @param array    $rule    Saved URL or post type access rule.
+ * @param int|null $user_id Visitor; null means the current user.
+ * @return int|null UTC Unix timestamp, or null when the visitor is not waiting for this rule's Timing.
+ */
+function arraysubs_get_rule_unlock_timestamp(array $rule, ?int $user_id = null): ?int
+{
+    $user_id = $user_id ?? get_current_user_id();
+    $schedule = new \ArraySubs\Features\MembersAccess\Services\ScheduleEvaluator();
+
+    if ($user_id <= 0 || !$schedule->isScheduleEnabled($rule) || $schedule->isScheduleSatisfied($user_id, $rule)) {
+        return null;
+    }
+
+    $conditions = is_array($rule['conditions'] ?? null) ? $rule['conditions'] : ['logic' => 'and', 'rules' => []];
+    if (!(new \ArraySubs\Features\MembersAccess\Services\ConditionEvaluator())->evaluate($user_id, $conditions)) {
+        return null;
+    }
+
+    return $schedule->getUnlockTimestamp($user_id, $rule);
+}
+
+/**
+ * Resolve a restriction message for page output, translated for the visitor,
+ * with its {site_name}, {login_link} and {pricing_link} merge tags expanded.
  *
  * Display sites call this once the gate has chosen the message, before
- * merge-tag expansion and wpautop(); callers keep their own escaping.
+ * wpautop(); callers keep their own escaping.
  *
- * @param string $message Optional message supplied by the gate or access rule.
+ * @param string   $message    Optional message supplied by the gate or access rule.
+ * @param int|null $user_id    Denied visitor; null means the current user.
+ * @param int|null $unlocks_at UTC timestamp when a rule's Timing delay unlocks it for this visitor.
  * @return string Safe HTML in the visitor's language, without a notice container.
  */
-function arraysubs_restricted_message_for_display(string $message = ''): string
+function arraysubs_restricted_message_for_display(string $message = '', ?int $user_id = null, ?int $unlocks_at = null): string
 {
-    return arraysubs_translate_saved_text(arraysubs_resolve_restricted_message($message));
+    return \ArraySubs\Features\MembersAccess\Services\ContentGating::expandMergeTags(
+        arraysubs_translate_saved_text(arraysubs_resolve_restricted_message($message, $user_id, $unlocks_at))
+    );
 }
 
 /**
  * Display variant of arraysubs_resolve_rule_restricted_message().
  *
- * @param array $rule Saved access rule.
+ * @param array    $rule       Saved access rule.
+ * @param int|null $user_id    Denied visitor; null means the current user.
+ * @param int|null $unlocks_at UTC timestamp when the rule's Timing delay unlocks it for this visitor.
  * @return string Safe message HTML in the visitor's language.
  */
-function arraysubs_rule_restricted_message_for_display(array $rule): string
+function arraysubs_rule_restricted_message_for_display(array $rule, ?int $user_id = null, ?int $unlocks_at = null): string
 {
-    return arraysubs_translate_saved_text(arraysubs_resolve_rule_restricted_message($rule));
+    return \ArraySubs\Features\MembersAccess\Services\ContentGating::expandMergeTags(
+        arraysubs_translate_saved_text(arraysubs_resolve_rule_restricted_message($rule, $user_id, $unlocks_at))
+    );
 }
 
 /**

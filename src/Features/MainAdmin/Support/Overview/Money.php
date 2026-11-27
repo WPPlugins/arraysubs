@@ -28,7 +28,7 @@ class Money
      *
      * @var array<string, float>
      */
-    private const CHARGES_PER_MONTH = [
+    public const CHARGES_PER_MONTH = [
         'day'   => 30.4375,
         'week'  => 4.348214285714286,
         'month' => 1.0,
@@ -90,16 +90,33 @@ class Money
             return 0.0;
         }
 
-        $interval = (int) ($meta['_billing_interval'] ?? 1);
-        $interval = $interval > 0 ? $interval : 1;
+        return self::toMonthly(
+            self::renewalAmount($meta),
+            $period,
+            (int) ($meta['_billing_interval'] ?? 1)
+        );
+    }
 
-        $amount = self::renewalAmount($meta);
-
-        if ($amount <= 0) {
+    /**
+     * Normalise one recurring charge to its monthly equivalent.
+     *
+     * The single conversion every MRR figure uses (Home, member insights and
+     * the Pro reports), so a weekly or daily plan is worth the same per month
+     * on every screen.
+     *
+     * @param float  $amount   Amount of one charge.
+     * @param string $period   day|week|month|year; lifetime and unknown periods
+     *                         are not recurring and return 0.
+     * @param int    $interval Billing interval; values below 1 count as 1.
+     * @return float
+     */
+    public static function toMonthly(float $amount, string $period, int $interval): float
+    {
+        if ($amount <= 0 || !isset(self::CHARGES_PER_MONTH[$period])) {
             return 0.0;
         }
 
-        return $amount * (self::CHARGES_PER_MONTH[$period] / $interval);
+        return $amount * (self::CHARGES_PER_MONTH[$period] / max(1, $interval));
     }
 
     /**

@@ -627,7 +627,7 @@ final class Registry
         return [
             'ready'   => false,
             'message' => __('Requires ArraySubs Pro.', 'arraysubs'),
-            'url'     => self::appUrl('/you-may-need'),
+            'url'     => Config::get('plugin.website_url'),
         ];
     }
 

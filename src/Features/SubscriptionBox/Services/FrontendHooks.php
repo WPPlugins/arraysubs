@@ -256,10 +256,6 @@ class FrontendHooks
             ],
             'i18n'         => [
                 'required'        => __('This field is required.', 'arraysubs'),
-                /* translators: %d: minimum number of selected items. */
-                'selectAtLeast'   => __('Please select at least %d item(s) in this step.', 'arraysubs'),
-                /* translators: %d: maximum number of selected items. */
-                'selectAtMost'    => __('You can select at most %d item(s) in this step.', 'arraysubs'),
                 /* translators: %d: maximum item quantity. */
                 'maxQty'          => __('Maximum quantity for this item is %d.', 'arraysubs'),
                 'emptyBox'        => __('Please add at least one product to your box.', 'arraysubs'),
@@ -276,8 +272,6 @@ class FrontendHooks
                 'freebieHint'     => __('Includes free gift: %s', 'arraysubs'),
                 /* translators: 1: formatted amount still required, 2: unlocked reward. */
                 'nextTierValue'   => __('Add %1$s more to unlock: %2$s', 'arraysubs'),
-                /* translators: 1: number of additional items required, 2: unlocked reward. */
-                'nextTierCount'   => __('Add %1$d more item(s) to unlock: %2$s', 'arraysubs'),
                 'percentOff'      => __('%s%% off', 'arraysubs'),
                 'amountOff'       => __('%s off', 'arraysubs'),
             ],

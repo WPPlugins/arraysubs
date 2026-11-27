@@ -18,10 +18,8 @@ defined('ABSPATH') || exit;
 // Get message from global or use default
 $arraysubs_message = arraysubs_resolve_restricted_message((string) ($arraysubs_restricted_message ?? ''));
 $arraysubs_pricing_url = \ArraySubs\Features\MembersAccess\Services\ContentGating::pricingUrl();
-$arraysubs_request_uri = isset($_SERVER['REQUEST_URI'])
-    ? sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI']))
-    : '/';
-$arraysubs_login_url = wp_login_url(home_url($arraysubs_request_uri));
+// Signing in returns the visitor to this page, like the {login_link} merge tag.
+$arraysubs_login_url = \ArraySubs\Features\MembersAccess\Services\ContentGating::loginUrl();
 ?>
 <!DOCTYPE html>
 <html <?php language_attributes(); ?>>

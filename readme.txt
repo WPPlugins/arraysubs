@@ -3,7 +3,7 @@ Contributors: emranio
 Tags: woocommerce subscriptions, subscription, recurring billing, content restriction, membership
 Requires at least: 6.6
 Tested up to: 7.1
-Stable tag: 2.1.2
+Stable tag: 2.1.3
 Requires PHP: 8.1
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
@@ -247,6 +247,10 @@ Pro adds Store Credit, Checkout Page Builder, Feature Manager, Subscription Bund
 32. Activity audit logs with author, entity and date filters (Pro)
 
 == Changelog ==
+
+= v2.1.3 - 28 november, 2026 =
+* Improved: Completing Easy Setup opens the product type picker for your first subscription plan when your store has no subscription products.
+* Fixed: WooCommerce Stripe payment-method gateways (`stripe_*`, including SEPA Direct Debit, iDEAL, and Bancontact) now save the Stripe customer and payment method at checkout and renew subscriptions automatically with off-session charges. The Pay page stays closed while bank debits settle. Late failures are recorded once and retried like card declines.
 
 = v2.1.2 - 20 november, 2026 =
 * Added: AI "ask anything" for quick guide.

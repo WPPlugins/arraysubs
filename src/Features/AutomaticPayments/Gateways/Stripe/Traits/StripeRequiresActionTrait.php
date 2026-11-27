@@ -1039,7 +1039,7 @@ trait StripeRequiresActionTrait
         if (
             'yes' !== (string) $order->get_meta('_is_renewal_order', true)
             || self::GATEWAY_SLUG !== (string) $order->get_meta(ChargeAttemptGuard::META_ATTEMPT_GATEWAY, true)
-            || self::GATEWAY_SLUG !== (string) $order->get_payment_method()
+            || ! self::ownsGatewayId((string) $order->get_payment_method())
             || ! in_array(
                 $subscription_id,
                 PaymentMetaNormalizer::findSubscriptionIdsForOrder($order->get_id()),
@@ -1164,10 +1164,11 @@ trait StripeRequiresActionTrait
             $order,
             [
                 'transaction_id'               => $transaction_id,
+                'intent_id'                    => $this->extractStripeObjectId($intent['id'] ?? ''),
                 'order_id'                     => (int) ($metadata['order_id'] ?? 0),
                 'subscription_id'              => (int) ($metadata['subscription_id'] ?? 0),
-                'allowed_order_gateways'       => [self::GATEWAY_SLUG],
-                'allowed_subscription_gateways'=> [self::GATEWAY_SLUG],
+                'allowed_order_gateways'       => $this->completionGatewayIds(),
+                'allowed_subscription_gateways'=> $this->completionGatewayIds(),
                 'site_url'                     => (string) ($metadata['site_url'] ?? ''),
                 'amount'                       => $amount,
                 'currency'                     => $currency,
@@ -1244,7 +1245,7 @@ trait StripeRequiresActionTrait
                 }
 
                 if (
-                    self::GATEWAY_SLUG !== (string) $locked_order->get_payment_method()
+                    ! self::ownsGatewayId((string) $locked_order->get_payment_method())
                     || ! in_array(
                         $subscription_id,
                         PaymentMetaNormalizer::findSubscriptionIdsForOrder($locked_order->get_id()),
@@ -1719,7 +1720,7 @@ trait StripeRequiresActionTrait
     public function retireAbandonedAttemptAfterPayment($order_id): void
     {
         $order = wc_get_order(absint($order_id));
-        if (! $order instanceof \WC_Order || self::GATEWAY_SLUG !== $order->get_payment_method()) {
+        if (! $order instanceof \WC_Order || ! self::ownsGatewayId((string) $order->get_payment_method())) {
             return;
         }
 
@@ -1859,8 +1860,9 @@ trait StripeRequiresActionTrait
             );
         $transaction_id   = (string) $order->get_transaction_id();
         $charge_id        = (string) $order->get_meta('_stripe_charge_id', true);
-        $has_paid_reference = str_starts_with($charge_id, 'ch_')
-            || str_starts_with($transaction_id, 'ch_')
+        // A card charge is `ch_`; a bank debit is `py_`.
+        $has_paid_reference = 1 === preg_match('/^(?:ch|py)_/', $charge_id)
+            || 1 === preg_match('/^(?:ch|py)_/', $transaction_id)
             || hash_equals($paid_intent_id, $transaction_id);
         $customer_matches = function_exists('arraysubs_subscription_matches_order_customer')
             ? arraysubs_subscription_matches_order_customer($order, $subscription_id)
@@ -1900,7 +1902,7 @@ trait StripeRequiresActionTrait
             && in_array($subscription_id, $linked_ids, true)
             && [$subscription_id] === $owner_ids
             && $customer_matches
-            && self::GATEWAY_SLUG === (string) $order->get_payment_method()
+            && self::ownsGatewayId((string) $order->get_payment_method())
             && self::GATEWAY_SLUG === (string) $order->get_meta(ChargeAttemptGuard::META_ATTEMPT_GATEWAY, true)
             && ChargeAttemptGuard::hasOpenAttempt($order)
             && hash_equals($paid_intent_id, (string) $order->get_meta('_stripe_intent_id', true))

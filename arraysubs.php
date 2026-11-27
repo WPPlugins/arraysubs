@@ -3,6 +3,7 @@
 use ArraySubs\Supports\Config;
 use ArraySubs\Supports\ActivationOnboarding;
 use ArraySubs\Supports\PluginLifecycle;
+use ArraySubs\Supports\PluginOffboarding;
 
 defined('ABSPATH') || exit;
 
@@ -11,7 +12,7 @@ defined('ABSPATH') || exit;
  * Description: Manage WooCommerce subscriptions with Stripe automatic payments, subscription box builder, recurring billing, membership & content restriction.
  * Plugin URI: https://subscriptionplugin.pro/?utm_source=arraysubs-free&utm_medium=plugin&utm_campaign=plugins-list&utm_content=plugin-uri
  * Author: Emran
- * Version: 2.1.2
+ * Version: 2.1.3
  * Author URI: https://subscriptionplugin.pro/?utm_source=arraysubs-free&utm_medium=plugin&utm_campaign=plugins-list&utm_content=author-uri
  * License: GPLv3 or later
  * License URI: https://www.gnu.org/licenses/gpl-3.0.html
@@ -28,7 +29,7 @@ defined('ABSPATH') || exit;
 
 // define version constant 
 if (!defined('ARRAYSUBS_VERSION')) {
-	define('ARRAYSUBS_VERSION', '2.1.2');
+	define('ARRAYSUBS_VERSION', '2.1.3');
 }
 
 // plugin prefix constant
@@ -84,10 +85,7 @@ final class ArraySubs
 
 		// Feedback must also work when missing dependencies prevent feature boot.
 		require_once self::$pluginDir . 'src/Supports/PluginOffboarding.php';
-		\ArraySubs\Supports\PluginOffboarding::register(
-			__FILE__, 'arraysubs', 'ArraySubs', ARRAYSUBS_VERSION,
-			[\ArraySubs\Supports\PluginOffboarding::class, 'subscribedEmail']
-		);
+		new PluginOffboarding(__FILE__, ARRAYSUBS_VERSION);
 
 		// Track every settings write, including callers that bypass our helpers.
 		add_action('add_option_arraysubs_settings', [self::class, 'recordSettingsSavedAt'], 10, 0);
@@ -114,6 +112,7 @@ final class ArraySubs
 		Config::add('plugin.version', ARRAYSUBS_VERSION);
 		Config::add('plugin.path', trailingslashit(plugin_dir_path(__FILE__)));
 		Config::add('plugin.url', trailingslashit(plugin_dir_url(__FILE__)));
+		Config::add('plugin.website_url', 'https://subscriptionplugin.pro/');
 		Config::add('plugin.public_url', trailingslashit(plugin_dir_url(__FILE__)) . 'public/');
 		Config::add('plugin.public_path', trailingslashit(plugin_dir_path(__FILE__)) . 'public/');
 		Config::add('plugin.resources_url', trailingslashit(plugin_dir_url(__FILE__)) . 'src/resources/');
@@ -239,7 +238,7 @@ final class ArraySubs
 		];
 
 		if (!defined('ARRAYSUBSPRO_VERSION')) {
-			$shortcuts['you_may_need'] = '<a href="' . esc_url($admin_url . '#/you-may-need') . '" style="color: #d63638;">' . esc_html__('You may also need', 'arraysubs') . '</a>';
+			$shortcuts['you_may_need'] = '<a href="' . esc_url(Config::get('plugin.website_url')) . '" style="color: #d63638;" target="_blank" rel="noopener noreferrer">' . esc_html__('You may also need', 'arraysubs') . '</a>';
 		}
 
 		$shortcuts['review'] = '<a href="https://wordpress.org/support/plugin/arraysubs/reviews/#new-post" target="_blank" rel="noopener noreferrer">' . esc_html__('Review', 'arraysubs') . '</a>';

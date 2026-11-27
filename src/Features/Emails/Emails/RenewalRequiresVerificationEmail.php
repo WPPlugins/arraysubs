@@ -12,6 +12,7 @@ namespace ArraySubs\Features\Emails\Emails;
 
 defined('ABSPATH') || exit;
 
+use ArraySubs\Features\AutomaticPayments\Services\PaymentMethodCoordinator;
 use ArraySubs\Features\Emails\Abstracts\BaseSubscriptionEmail;
 
 /**
@@ -84,6 +85,12 @@ class RenewalRequiresVerificationEmail extends BaseSubscriptionEmail
         $args['arraysubs_payment_amount']       = $payment_amount;
         $args['arraysubs_card_brand']           = (string) get_post_meta($this->subscription_id, '_payment_method_brand', true);
         $args['arraysubs_card_last4']           = (string) get_post_meta($this->subscription_id, '_payment_method_last4', true);
+        // The gateway's own description ("Visa ending in 4242", "SEPA Direct
+        // Debit ending in 3201"); the brand/last4 pair above is the fallback.
+        $display                                = $this->subscription_id > 0 && '' !== $args['arraysubs_card_last4']
+            ? PaymentMethodCoordinator::getDisplayData($this->subscription_id)
+            : null;
+        $args['arraysubs_payment_method_title'] = is_array($display) ? (string) ($display['title'] ?? '') : '';
         $args['arraysubs_grace_period_ends_at'] = $auth_deadline;
         $args['arraysubs_auth_deadline']        = $auth_deadline;
 

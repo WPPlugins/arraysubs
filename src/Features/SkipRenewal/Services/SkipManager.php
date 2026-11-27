@@ -67,6 +67,16 @@ class SkipManager
             ];
         }
 
+        // A subscription set to cancel has no renewal left to skip. Pause
+        // refuses the same state (PauseManager::canPause()).
+        if (arraysubs_is_waiting_cancellation($subscription_id)) {
+            return [
+                'can_skip'   => false,
+                'reason'     => __('A subscription pending cancellation cannot skip renewals.', 'arraysubs'),
+                'max_cycles' => 0,
+            ];
+        }
+
         // Check if already skipping
         $current_skip = (int) get_post_meta($subscription_id, '_skip_cycles_remaining', true);
         if ($current_skip > 0) {
@@ -74,7 +84,12 @@ class SkipManager
                 'can_skip'   => false,
                 'reason'     => sprintf(
                     /* translators: %d: number of cycles already being skipped */
-                    __('Already skipping %d cycle(s). Modify or undo existing skip first.', 'arraysubs'),
+                    _n(
+                        'Already skipping %d cycle. Modify or undo existing skip first.',
+                        'Already skipping %d cycles. Modify or undo existing skip first.',
+                        $current_skip,
+                        'arraysubs'
+                    ),
                     $current_skip
                 ),
                 'max_cycles' => 0,
@@ -106,7 +121,12 @@ class SkipManager
                     'can_skip'   => false,
                     'reason'     => sprintf(
                         /* translators: %d: number of days before renewal when skip is blocked */
-                        __('Cannot skip within %d day(s) of renewal date.', 'arraysubs'),
+                        _n(
+                            'Cannot skip within %d day of renewal date.',
+                            'Cannot skip within %d days of renewal date.',
+                            (int) $settings['cutoff_days'],
+                            'arraysubs'
+                        ),
                         $settings['cutoff_days']
                     ),
                     'max_cycles' => 0,
@@ -276,6 +296,12 @@ class SkipManager
         $old_cycles = (int) get_post_meta($subscription_id, '_skip_cycles_count', true);
         if ($old_cycles <= 0) {
             return false; // Nothing to modify
+        }
+
+        // Changing the skip moves the billing date, which a subscription set
+        // to cancel no longer has. The skip itself is refused the same way.
+        if (arraysubs_is_waiting_cancellation($subscription_id)) {
+            return false;
         }
 
         // Validate new cycle count

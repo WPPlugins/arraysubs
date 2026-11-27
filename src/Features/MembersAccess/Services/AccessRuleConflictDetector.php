@@ -570,15 +570,16 @@ class AccessRuleConflictDetector
                     ? __('Has any active subscription', 'arraysubs')
                     : sprintf(
                         /* translators: %s: product ID list. */
-                        __('Has active subscription to product(s) %s', 'arraysubs'),
+                        _n('Has active subscription to product %s', 'Has active subscription to products %s', count((array) $product_ids), 'arraysubs'),
                         $this->formatList($product_ids)
                     );
 
             case 'has_subscription_variation':
+                $variation_ids = $rule['variation_ids'] ?? [];
                 return sprintf(
                     /* translators: %s: variation ID list. */
-                    __('Has subscription variation(s) %s', 'arraysubs'),
-                    $this->formatList($rule['variation_ids'] ?? [])
+                    _n('Has subscription variation %s', 'Has subscription variations %s', count((array) $variation_ids), 'arraysubs'),
+                    $this->formatList($variation_ids)
                 );
 
             case 'user_login_status':
@@ -592,7 +593,7 @@ class AccessRuleConflictDetector
                     ? __('Has no active subscription', 'arraysubs')
                     : sprintf(
                         /* translators: %s: product ID list. */
-                        __('Has no active subscription to product(s) %s', 'arraysubs'),
+                        _n('Has no active subscription to product %s', 'Has no active subscription to products %s', count((array) $product_ids), 'arraysubs'),
                         $this->formatList($product_ids)
                     );
 
@@ -602,7 +603,7 @@ class AccessRuleConflictDetector
                     ? __('Has no subscription variation', 'arraysubs')
                     : sprintf(
                         /* translators: %s: variation ID list. */
-                        __('Has no subscription variation(s) %s', 'arraysubs'),
+                        _n('Has no subscription variation %s', 'Has no subscription variations %s', count((array) $variation_ids), 'arraysubs'),
                         $this->formatList($variation_ids)
                     );
 

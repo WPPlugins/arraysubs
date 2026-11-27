@@ -437,9 +437,10 @@ class Hooks
         }
 
         $gating = new ContentGating();
-        $rule = $gating->getDeniedCptRule(get_current_user_id(), (int) get_queried_object_id());
+        $user_id = get_current_user_id();
+        $rule = $gating->getDeniedCptRule($user_id, (int) get_queried_object_id());
         if ($rule && in_array((string) ($rule['action'] ?? 'message'), ['redirect', '403'], true)) {
-            $rule['message'] = $gating->processMergeTags(arraysubs_rule_restricted_message_for_display($rule));
+            $rule['message'] = arraysubs_rule_restricted_message_for_display($rule, $user_id, arraysubs_get_rule_unlock_timestamp($rule, $user_id));
             (new RestrictionResponse())->deny($rule);
         }
     }

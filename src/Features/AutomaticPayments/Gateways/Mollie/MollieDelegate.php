@@ -1370,6 +1370,7 @@ class MollieDelegate implements AutomaticGatewayContract
         return [
             'gateway'     => self::GATEWAY_SLUG,
             'title'       => $title,
+            'kind'        => 'directdebit' === $method ? 'bank_account' : 'card',
             'brand'       => $brand,
             'last4'       => $last4 ?: '****',
             'expiry'      => $expiry,

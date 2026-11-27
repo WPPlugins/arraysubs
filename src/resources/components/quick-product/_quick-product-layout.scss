@@ -395,12 +395,12 @@
       gap: 16px;
       max-width: none;
       margin: 32px 0 0;
-      &:has(.arraysubs-quick-product__link-card--trial) {
+      &:has(.arraysubs-quick-product__link-card--offer) {
         max-width: none;
       }
-      &:has(.arraysubs-quick-product__link-card--trial)
+      &:has(.arraysubs-quick-product__link-card--offer)
         > .arraysubs-quick-product__link-card:not(
-          .arraysubs-quick-product__link-card--trial
+          .arraysubs-quick-product__link-card--offer
         ) {
         max-width: none;
       }
@@ -426,7 +426,7 @@
         &:hover {
           border-color: var(--wp-admin-theme-color);
         }
-        &.arraysubs-quick-product__link-card--trial {
+        &.arraysubs-quick-product__link-card--offer {
           grid-column: 1 / -1;
           background: var(--wp-admin-theme-color);
           color: #fff;

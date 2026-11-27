@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { __, sprintf } from "@wordpress/i18n";
+import { __, _n, sprintf } from "@wordpress/i18n";
 import { Info, Plus, Trash2 } from "lucide-react";
 import AjaxSelect from "./AjaxSelect";
 import RangeSlider, { rangeColor } from "./RangeSlider";
@@ -491,7 +491,12 @@ const DiscountBuilder = ({ discounts, onChange, currencySymbol }) => {
 										? "—"
 										: sprintf(
 												/* translators: %d: number of freebie products. */
-												__("%d product(s)", "arraysubs"),
+												_n(
+													"%d product",
+													"%d products",
+													range.freebies.length,
+													"arraysubs"
+												),
 												range.freebies.length
 										  )}
 								</td>

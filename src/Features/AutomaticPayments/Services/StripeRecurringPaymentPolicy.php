@@ -246,7 +246,9 @@ class StripeRecurringPaymentPolicy
 
         if (
             ! function_exists('arraysubs_get_subscription_gateway')
-            || 'stripe' !== arraysubs_get_subscription_gateway($subscription_id)
+            || ! \ArraySubs\Features\AutomaticPayments\Gateways\Stripe\StripeDelegate::ownsGatewayId(
+                arraysubs_get_subscription_gateway($subscription_id)
+            )
             || ! in_array(
                 get_post_status($subscription_id),
                 ['arraysubs-active', 'arraysubs-trial', 'arraysubs-on-hold'],

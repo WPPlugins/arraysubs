@@ -13,6 +13,7 @@ namespace ArraySubs\Features\AutomaticPayments\Services\Traits;
 defined('ABSPATH') || exit;
 
 use ArraySubs\Supports\GatewayMetaStore;
+use ArraySubs\Features\AutomaticPayments\Gateways\Stripe\StripeDelegate;
 use ArraySubs\Features\AutomaticPayments\Services\GatewayRegistry;
 use ArraySubs\Features\AutomaticPayments\Services\GatewayResolver;
 use ArraySubs\Features\AutomaticPayments\Services\PaymentLoggingService;
@@ -62,19 +63,26 @@ trait PaymentHooksPaymentFiltersTrait
         $credential_gated = GatewayRegistry::isAlias($gateway_slug)
             || 'mollie' === sanitize_key((string) $gateway_slug);
 
-        if ($credential_gated) {
-            if ('' === (string) get_post_meta($subscription_id, '_gateway_payment_method_id', true)) {
-                return false;
-            }
+        if (
+            $credential_gated
+            && '' === (string) get_post_meta($subscription_id, '_gateway_payment_method_id', true)
+        ) {
+            return false;
+        }
 
-            // A credential the gateway refuses to charge (revoked token,
-            // vanished mandate) is no credential: classifying the subscription
-            // as automatic would suppress its renewal invoice email while
-            // every charge is refused, so the customer would hear nothing
-            // until the grace machinery cancels. Manual until it recovers.
-            if ('errored' === strtolower((string) get_post_meta($subscription_id, '_gateway_status', true))) {
-                return false;
-            }
+        // A credential the gateway refuses to charge (revoked token, vanished
+        // or revoked mandate, a method Stripe cannot charge off-session) is
+        // no credential: classifying the subscription as automatic would
+        // suppress its renewal invoice email while every charge is refused,
+        // so the customer would hear nothing until the grace machinery
+        // cancels. Manual until it recovers. Stripe marks its own bindings
+        // errored for exactly this (mandate revoked, non-reusable method);
+        // Paddle and PayPal keep their existing semantics.
+        if (
+            ($credential_gated || StripeDelegate::ownsGatewayId((string) $gateway_slug))
+            && 'errored' === strtolower((string) get_post_meta($subscription_id, '_gateway_status', true))
+        ) {
+            return false;
         }
 
         return true;

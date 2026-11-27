@@ -346,7 +346,7 @@ trait StripeWebhookEventsTrait
             || ! in_array(strtolower((string) ($metadata['renewal'] ?? '')), ['1', 'true', 'yes'], true)
             || ! $order instanceof \WC_Order
             || 'yes' !== (string) $order->get_meta('_is_renewal_order', true)
-            || self::GATEWAY_SLUG !== (string) $order->get_payment_method()
+            || ! self::ownsGatewayId((string) $order->get_payment_method())
             || self::GATEWAY_SLUG !== (string) $order->get_meta(ChargeAttemptGuard::META_ATTEMPT_GATEWAY, true)
             || ! in_array(
                 $subscription_id,
@@ -566,6 +566,135 @@ trait StripeWebhookEventsTrait
         return $this->extractStripeObjectId($previous['invoice_settings']['default_payment_method'] ?? '');
     }
 
+    /**
+     * A bank-debit mandate (SEPA Direct Debit, Bacs, …) changed state at Stripe.
+     *
+     * Stripe sends this when the customer revokes the mandate at their bank
+     * or it lapses. A method whose mandate is inactive cannot be debited
+     * again: the binding is marked errored so the next renewal raises an
+     * invoice asking for a new payment method instead of failing in dunning,
+     * and the stale mandate is dropped from the subscription.
+     *
+     * @param array $context Webhook context.
+     * @return array{success: bool, message: string}
+     */
+    public function handleMandateUpdated(array $context): array
+    {
+        $payload = is_array($context['payload'] ?? null) ? $context['payload'] : [];
+
+        if ('mandate' !== (string) ($payload['object'] ?? '')) {
+            return ['success' => true, 'message' => 'Not a mandate payload'];
+        }
+
+        $mandate_id = $this->extractStripeObjectId($payload['id'] ?? '');
+        $pm_id      = $this->extractStripeObjectId($payload['payment_method'] ?? '');
+        $status     = sanitize_key((string) ($payload['status'] ?? ''));
+
+        if ('' === $pm_id || 'inactive' !== $status) {
+            return ['success' => true, 'message' => 'Mandate is still usable; nothing changed'];
+        }
+
+        // The mandate names its PaymentMethod but not the customer; the
+        // method does, and the binding lookup is scoped by both.
+        $payment_method = $this->stripeRetrieve('payment_methods/' . rawurlencode($pm_id));
+
+        if (is_wp_error($payment_method)) {
+            $error_data = $payment_method->get_error_data();
+
+            // A method Stripe no longer knows is final: whatever is bound to
+            // it cannot be debited either way. Anything else is transient, and
+            // a failed delivery releases the claim so Stripe redelivers.
+            if (! is_array($error_data) || 'resource_missing' !== (string) ($error_data['code'] ?? '')) {
+                return [
+                    'success' => false,
+                    'message' => 'The mandate\'s Stripe payment method could not be read; the event will be retried.',
+                ];
+            }
+
+            $subscription_ids = PaymentMetaNormalizer::findSubscriptionIdsByGatewayPaymentMethodId($pm_id, self::GATEWAY_SLUG);
+        } else {
+            // Stripe also issues mandates for cards; only a bank debit stops
+            // being chargeable when its mandate ends.
+            if (! in_array(sanitize_key((string) ($payment_method['type'] ?? '')), $this->mandate_methods, true)) {
+                return ['success' => true, 'message' => 'Mandate is not for a bank-debit payment method; nothing changed'];
+            }
+
+            $customer_id      = $this->extractStripeObjectId($payment_method['customer'] ?? '');
+            $subscription_ids = '' !== $customer_id
+                ? PaymentMetaNormalizer::findSubscriptionIdsByGatewayPaymentMethod($customer_id, $pm_id, self::GATEWAY_SLUG)
+                : PaymentMetaNormalizer::findSubscriptionIdsByGatewayPaymentMethodId($pm_id, self::GATEWAY_SLUG);
+        }
+
+        $context_subscription_id = (int) ($context['subscription_id'] ?? 0);
+        if (
+            [] === $subscription_ids
+            && $context_subscription_id > 0
+            && $pm_id === (string) get_post_meta($context_subscription_id, '_gateway_payment_method_id', true)
+        ) {
+            $subscription_ids = [$context_subscription_id];
+        }
+
+        $marked = 0;
+
+        foreach ($subscription_ids as $subscription_id) {
+            $subscription_id = (int) $subscription_id;
+
+            if (GatewayMetaStore::isDetached($subscription_id)) {
+                continue;
+            }
+
+            // A method can hold more than one mandate over time. When the
+            // subscription knows which one it bills with, only that one
+            // ending matters.
+            $cached_mandate = (string) get_post_meta($subscription_id, '_gateway_mandate_id', true);
+            if ('' !== $cached_mandate && '' !== $mandate_id && ! hash_equals($cached_mandate, $mandate_id)) {
+                continue;
+            }
+
+            $persisted = GatewayMetaStore::persist($subscription_id, ['_gateway_status' => 'errored']);
+            if (is_wp_error($persisted)) {
+                $this->logGatewayMetaFailure($subscription_id, $persisted);
+                continue;
+            }
+
+            if (
+                '' !== $mandate_id
+                && hash_equals($mandate_id, (string) get_post_meta($subscription_id, '_gateway_mandate_id', true))
+            ) {
+                $deleted = GatewayMetaStore::delete($subscription_id, ['_gateway_mandate_id']);
+                if (is_wp_error($deleted)) {
+                    $this->logGatewayMetaFailure($subscription_id, $deleted);
+                }
+            }
+
+            PaymentLoggingService::logPayment(
+                self::GATEWAY_SLUG,
+                $subscription_id,
+                sprintf(
+                    'The bank-debit mandate %1$s for payment method %2$s is no longer active at Stripe. Renewals will ask the customer for a new payment method.',
+                    $mandate_id ?: 'unknown',
+                    $pm_id
+                ),
+                'warning'
+            );
+
+            if (function_exists('arraysubs_add_subscription_note')) {
+                arraysubs_add_subscription_note(
+                    $subscription_id,
+                    __('The bank-debit mandate behind the saved payment method is no longer active at Stripe. The next renewal will be invoiced, and the customer must provide a new payment method.', 'arraysubs'),
+                    'private'
+                );
+            }
+
+            $marked++;
+        }
+
+        return [
+            'success' => true,
+            'message' => sprintf('Mandate revocation applied to %d subscription(s)', $marked),
+        ];
+    }
+
     public function handleCardExpiring(array $context): array
     {
         $payload         = $context['payload'] ?? [];
@@ -637,7 +766,7 @@ trait StripeWebhookEventsTrait
         }
 
         $order = \WC_Stripe_Helper::get_order_by_setup_intent_id($setup_intent_id);
-        if (! $order instanceof \WC_Order || self::GATEWAY_SLUG !== $order->get_payment_method()) {
+        if (! $order instanceof \WC_Order || ! self::ownsGatewayId((string) $order->get_payment_method())) {
             return [];
         }
 
