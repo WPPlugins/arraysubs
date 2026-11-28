@@ -12,6 +12,7 @@ namespace ArraySubs\Features\PlanSwitching\Services\Traits;
 
 defined('ABSPATH') || exit;
 
+use ArraySubs\Features\AutomaticPayments\Services\BillingClockOwnership;
 use ArraySubs\Supports\ActionScheduler;
 
 trait PlanSwitchPaymentLifecycleTrait
@@ -330,6 +331,30 @@ trait PlanSwitchPaymentLifecycleTrait
     }
 
     /**
+     * Whether a payment method starts its own recurring agreement when it pays.
+     *
+     * A manually billed subscription may pay a plan switch with any method,
+     * but the switch payment is a one-time charge. A gateway that owns the
+     * billing clock (PayPal, Paddle) would start a recurring agreement next to
+     * the subscription's own manual billing.
+     *
+     * @param string $payment_method WooCommerce gateway ID.
+     * @return bool
+     */
+    public static function paymentMethodOwnsBillingClock(string $payment_method): bool
+    {
+        $payment_method = sanitize_key($payment_method);
+        if ('' === $payment_method || !class_exists(BillingClockOwnership::class) || !function_exists('WC') || !WC()) {
+            return false;
+        }
+
+        $gateways = WC()->payment_gateways()->payment_gateways();
+
+        return isset($gateways[$payment_method])
+            && BillingClockOwnership::forGateway($gateways[$payment_method]);
+    }
+
+    /**
      * Run payment validation while the subscription mutation lock is retained.
      *
      * @param \WC_Order $order          Candidate plan-switch order.
@@ -372,10 +397,23 @@ trait PlanSwitchPaymentLifecycleTrait
         }
 
         $payment_method = sanitize_key($payment_method ?: (string) $order->get_payment_method());
-        if ($payment_method !== sanitize_key((string) $contract['payment_method'])) {
+        if (
+            !empty($contract['payment_method_locked'])
+            && $payment_method !== sanitize_key((string) $contract['payment_method'])
+        ) {
             return new \WP_Error(
                 'plan_switch_gateway_mismatch',
                 __('This plan-switch payment must use the subscription\'s billing provider.', 'arraysubs')
+            );
+        }
+
+        if (
+            empty($contract['payment_method_locked'])
+            && self::paymentMethodOwnsBillingClock($payment_method)
+        ) {
+            return new \WP_Error(
+                'plan_switch_gateway_starts_agreement',
+                __('This payment method cannot pay for a plan change because it would start a new recurring agreement. Please choose another payment method.', 'arraysubs')
             );
         }
 

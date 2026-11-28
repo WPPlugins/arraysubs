@@ -1,0 +1,359 @@
+=== ArraySubs Changelog ===
+
+= v2.1.4 - 28 november, 2026 =
+* Improved: In the My Account editor, Log out stays locked at the bottom. New custom items and rows dropped below it appear just above it. Requires ArraySubs Pro 1.3.3.
+* Improved: Customers whose subscriptions use bank transfer, check, cash on delivery, or have no saved payment method can pay for an immediate plan switch with any payment method the store offers except PayPal and Paddle. The method they choose applies only to that order. Automatically billed subscriptions, such as those using Stripe or Mollie, pay for the switch through their saved gateway.
+* Fixed: Gateway payment-failure notes keep their "[Gateway: ...]" prefix in every language, so translated stores still credit the gateway in the note author badge and in the ArraySubs Pro Audit Logs author filter.
+* Fixed: The Plugins screen shortcut now reads "You may need", matching the admin sidebar. Both links include placement-specific UTM tags.
+
+= v2.1.3 - 28 november, 2026 =
+* Improved: Completing Easy Setup opens the product type picker for your first subscription plan when your store has no subscription products.
+* Fixed: WooCommerce Stripe payment-method gateways (`stripe_*`, including SEPA Direct Debit, iDEAL, and Bancontact) now save the Stripe customer and payment method at checkout and renew subscriptions automatically with off-session charges. The Pay page stays closed while bank debits settle. Late failures are recorded once and retried like card declines.
+
+= v2.1.2 - 20 november, 2026 =
+* Added: AI "ask anything" for quick guide.
+
+= v2.1.1 - 16 november, 2026 =
+* Improved: Refreshed admin styling throughout ArraySubs.
+* Improved: Standardized card borders, corners, and controls in the Profile and My Account editors and Audit Logs, including profile fields, avatar settings, custom menu items, guide panels, Save/Discard bars, filters, detail panels, and webhook reports.
+* Improved: Standardized cards and controls across Subscription Details, including the header, billing, customer information, orders, custom fields, notes, skip and pause actions, and the payment timeline.
+* Fixed: Audit table columns stay aligned and readable while scrolling on small screens. Webhook tables no longer widen the page, and the My Account content picker and profile option fields fit their containers.
+* Fixed: Profile Form and My Account Builder place language icons inside their inputs, including profile option labels, while leaving room for text and keeping translation dialogs accessible by keyboard.
+* Fixed: Order History scrolls within its card on phones. The notes editor's link dialog fits small screens and uses the shared dialog styles.
+
+= v2.1.0 - 31 october, 2026 =
+* Improved: Improved the entire UI. Now it's more modern and sleek.
+* Added: Full support for TranslatePress, Polylang, LocoTranslate.
+* Added: Translated into more languages, ready to use. 
+* Added: Full lifecycle actions, filters - hooks for developers.
+* Added: Full support for FlowMattic.
+* Added: Now my account's view files can be replaced from other plugin or child theme.
+* Added: A Modules page before Settings lists always-on core modules first, followed by free and Pro modules in alphabetical order, with icons, badges, descriptions, optional module switches, and configuration links. Unavailable Pro modules show a lock and a link to ArraySubs Pro or its License page. Optional modules follow their switches, and module titles no longer carry a [wip] marker.
+* Added: Addon plugins can list modules with configuration and documentation links and badges through the arraysubs_modules and arraysubs_module_badges filters, and read saved switches with arraysubs_is_module_enabled().
+* Fixed: Reported bugs.
+
+= v2.0.9 - 5 october, 2026 =
+* Improved: Added selectable SVG previews showing detailed subscription cards stacked one per row and a compact table layout, with keyboard navigation and responsive image choices.
+* Fixed: Aligned the non-subscription checkout button text help directly beneath its field in the right column.
+* Fixed: Regular products use "Purchase now" by default, or the saved custom label, on shop and product pages when One Click Checkout is enabled for all items; aligned General settings and Easy Setup guidance with this default.
+* Improved: Subscription box purchase buttons open the builder directly from shop listings when One Click Checkout is enabled, and completed boxes go straight to Checkout from both shop and product pages.
+* Improved: One Click Checkout keeps existing cart items and quantities unless Disable Cart Page is enabled, including regular products, variations, grouped selections, subscription boxes, and Pro product types.
+* Improved: One-click cart replacement supports repeat trial and sold-individually purchases, preserves all selected grouped products, and restores the previous cart when adding a product fails.
+* Improved: Apply subscription cart restrictions when one-click purchases retain existing items, and clarify the cart replacement setting in General settings and Easy Setup.
+* Fixed: Checkout Builder saves pending field edits before saving or navigating, accepts generated field keys, and clears stale field editors after reset or discard.
+* Support: Pro support: Clarified that Checkout Builder custom fields support Classic and Block checkout, while steps, columns, and checkout element placement apply to Classic.
+* Improved: Open Paddle checkout in a centered multi-step popup over the current checkout page on desktop.
+
+= v2.0.8 - 30 september, 2026 =
+* Improved: Member Access role mapping and subscription status conditions use searchable multiselect dropdowns with removable selection tags and keyboard controls.
+* Fixed: Member Access and Member Styling preserve less-than comparison operators when saving purchase amount and feature conditions.
+* Fixed: Enabled Member Access schedules require a qualifying subscription even when the delay is zero.
+* Fixed: Empty subscription status conditions match no users and explain the required selection in the editor.
+* Improved: Access rule editors clearly separate who is allowed from the outcome applied when access is denied.
+* Improved: Discount rule editors show the Target section after the IF conditions and before the discount actions.
+* Improved: Post Types, URL, and Comments rule editors show the Target section after Allow Access and before When Denied.
+* Improved: Purchase Limit rule editors show the Target section after the IF conditions and before the limit actions.
+* Improved: The Member Access menu places Downloads immediately after Discount.
+* Improved: Member Access rule editors include a separate explanation of how overlapping rules are handled for each rule type, including Login Limit rules when available in Pro.
+* Improved: Rule pages use shorter help text and clearer field guidance, with “Highest rule number wins” shown on Shop Access, Role Mapping, URL, Post Types, and Comments.
+* Improved: Member Access and Member Styling rules support smooth drag-and-drop reordering, keyboard controls, and reduced-motion preferences while preserving rule settings and expanded states.
+* Tweaked: Rule headers place the expand/collapse button on the left, immediately after the drag handle.
+* Tweaked: Rule headers show compact position numbers such as #1 and #2 immediately before the enable switch instead of repeating the rule type beside the name.
+* Fixed: Adding links to per-post restriction messages keeps the editor dialog and unsaved message open in Gutenberg and the classic editor.
+* Improved: Shop Access, Role Mapping, URL, Post Types, and Comments resolve conflicts by the highest saved rule number, with consistent guidance in their editors.
+* Improved: Comment privacy checks avoid scanning unrelated comments when no Comments rules are enabled, and archive access checks load post data in batches.
+* Tweaked: URL, Post Types, and Purchase Limit paired rule fields align with the width of the single fields below and wrap on narrow screens.
+
+= v2.0.7 - 25 september, 2026 =
+* Added: Subscription Box Button Text in General Settings, immediately after Add to Cart Text, and in Quick Setup. Leaving it empty uses the default button text.
+* Improved: Shared subscription schedule controls and review summaries between the box configuration editor and Quick Product Creation modal.
+* Improved: Kept subscription type, billing schedule and renewal-sync settings consistent when creating or editing subscription boxes.
+* Improved: Automatically calculates the discount range display scale when the maximum is empty, keeping existing points, discounts and freebies visible and editable.
+* Improved: Subscription box product cards have equal heights, with two lines reserved for titles and an ellipsis for longer titles.
+* Improved: Subscription boxes end with Review details, showing selected products, quantities, answers and uploads, with links to edit each step before adding to cart.
+* Improved: Box step tabs span the header with connecting progress lines, and content steps no longer repeat their titles below the tabs.
+* Fixed: Optional discount checkpoints and an empty range maximum no longer block continuing or saving box configuration, including in Quick Product Creation.
+* Fixed: Individual products in subscription box steps now appear side by side when space permits and wrap correctly on smaller screens.
+* Fixed: The box editor shows the effective Fixed schedule when Pro is unavailable, without changing saved configuration merely by opening the editor.
+* Fixed: Normal product and variation duration displays now respect the effective subscription type, hiding configured cycle counts for flexible modes while preserving them for Fixed subscriptions.
+* Fixed: Empty subscription box field labels no longer display the step title; every field now requires a label when configuring or saving a box.
+
+= v2.0.6 - 19 september, 2026 =
+* Fixed: Third-party plugin hook overrides could remove the ArraySubs Subscriptions menu from My Account.
+* Improved: Orders and Subscriptions menu items in My Account cannot be removed, but can be reordered and renamed.
+
+= v2.0.5 - 18 september, 2026 =
+* Added: Download expiry and download limits to Member Access download rules.
+* Added: An option to copy encrypted download links from Member Access download rules.
+* Added: A card view for the subscription list in My Account.
+* Added: Rich-text editors for restricted content messages, with links and basic formatting.
+* Added: A global default restriction message setting on the Content Gate page.
+* Improved: Simplified the subscription status change interface.
+
+= v2.0.4 - 17 september, 2026 =
+* Fixed: Content gate conditions not working properly in Elementor widgets.
+* Improved: Renamed the "Login required" condition to "Only login is required—nothing else."
+
+= v2.0.3 - 16 september, 2026 =
+* Improved: The final workflow screens.
+
+= v2.0.2 - 15 september, 2026 =
+* Improved: The quick subscription product creation flow.
+* Fixed: UI issues.
+* Fixed: The customer name link on subscription details pages to open the correct Manage Members page.
+
+= v2.0.1 - 15 september, 2026 =
+* Added: The 1-Minute Setup wizard.
+* Added: An easier onboarding flow for new users.
+* Added: A simplified workflow for creating subscription products.
+* Improved: The admin UI now follows the user's selected WordPress admin color scheme.
+* Improved: The ArraySubs Home experience.
+
+= v2.0.0 - 5 september, 2026 =
+* Added: Subscription Box product type for customer-built boxes with one recurring price.
+* Added: PayPal support in the WooCommerce Checkout block.
+* Added: Mollie is now in ArraySubs.
+* Added: Automatic repair for disabled or incomplete Stripe secondary webhooks, with failure notices.
+* Added: Overview dashboard with subscription metrics, revenue, upcoming renewals, and recent subscriptions.
+* Added: Member Styling with conditional body classes and custom CSS.
+* Added: Comment Restriction rules under Member Access.
+* Added: Conditional purchase limits per product or order under Member Access.
+* Added: Per-post access restrictions in Gutenberg and the classic editor, with All/Any conditions and optional admin bypass.
+* Added: Custom denial messages or redirects for restricted posts, with self-redirect protection.
+* Added: Free shipping for qualifying member discount rules.
+* Added: Login status and “Has NOT Subscription/Variation” rule conditions.
+* Added: Original and sale prices in the Subscription Box builder, cart, and checkout.
+* Added: LearnPress course access linked to subscriptions, with custom restriction messages and free previews.
+* Added: Renewal commissions for Affiliates Manager by WP Insider, with duplicate protection and subscription notes.
+* Added: CartFlows subscription upsells and downsells, carrying saved payment cards into automatic renewals where supported.
+* Added: WP Fusion tags for subscription status changes, renewal failures, and trial conversions.
+* Added: FluentCRM subscription lifecycle triggers with product filters.
+* Added: Tutor LMS and Academy LMS course enrolment linked to subscription status.
+* Added: License Manager for WooCommerce expiry sync, reactivation, and duplicate renewal-key prevention.
+* Added: Customer shipping and billing addresses in subscription CSV exports.
+* Added: Searchable CSV column picker with 47 fields and saved per-administrator preferences.
+* Added: Separate Allow Resume setting for customer pauses, linked from General settings.
+* Added: Daily card-expiry checks with warnings around 30 and 7 days before expiry, reset on card replacement.
+* Changed: Profile Builder, custom profile fields, and avatar uploads now require ArraySubs Pro.
+* Changed: My Account menu editing now requires ArraySubs Pro.
+* Changed: Retention Flow and Profile Builder show upgrade screens without Pro; unavailable Pro reports cannot open missing routes.
+* Changed: Customer vacation pauses use Paused status; On Hold is reserved for payment recovery and admin holds.
+* Improved: Gateway capabilities govern carts, plan changes, billing dates, and renewals across Stripe, PayPal, Paddle, and Mollie.
+* Improved: Gateway Health explains unsupported capabilities for each provider.
+* Improved: Renewal Sync checkout messages identify unsupported payment methods without outdated gateway lists.
+* Improved: Comment and purchase limits are enforced server-side, including direct requests and REST/Store APIs.
+* Improved: Cart validation uses each item's actual subscription pricing.
+* Improved: Integration access changes preserve manual grants and access from other active subscriptions.
+* Improved: Trashing subscriptions no longer triggers integration cancellations.
+* Improved: CSV exports respect gateway, search, and status filters.
+* Improved: CSV exports stream in batches and neutralise spreadsheet formulas.
+* Improved: Access-Rule Conflicts explains per-post overlaps and lets admins disable conflicting site-wide rules with audit notes.
+* Improved: Pause-access policy changes update roles and third-party access for already-paused subscriptions.
+* Improved: Plan-switch searches show eligible published, in-stock plans, daily rates, and crossgrade guidance; selections are revalidated on save.
+* Fixed: Paddle checkout totals include taxed fees and shipping, with clear errors for unsupported discounts and line-item limits.
+* Fixed: Incompatible gateways no longer block carts supported by another enabled gateway or silently empty payment choices.
+* Fixed: Checkout keeps payment methods available and skips Renewal Sync when no method supports it.
+* Fixed: Renewal grace periods wait for pending gateway settlements before resuming payment recovery.
+* Fixed: Late-settling renewals advance past billing dates to the next valid date and record unbilled cycles.
+* Fixed: Reactivation preserves shared Renewal Sync billing dates.
+* Fixed: Order-type shortcuts open correctly filtered WooCommerce Analytics Orders reports.
+* Fixed: Retention report charts and tables are included in release builds.
+* Fixed: Product types managing their own subscription data can save and publish without invalid-price errors.
+* Fixed: Initial checkout order items retain their subscription IDs.
+* Fixed: Helper text appears on Skip & Pause, Feature Manager, and Cancellation settings without console warnings.
+* Fixed: Easy Setup skips Pro-only imports when Pro is inactive, preserving stored settings.
+* Fixed: Per-post access decisions consistently override site-wide URL and archive-hiding rules.
+* Fixed: Paused access respects None, Limited, and Full policies; Limited allows protected viewing without member benefits.
+
+= v1.8.12 - 15 august, 2026 =
+* Added: Stripe, Paddle, PayPal, and Mollie automatic payment gateways and renewal automation to the free core plugin.
+* Added: Subscription Box products, including the admin box wizard, storefront builder, pricing rules, renewals, and included-subscription lifecycle, to the free core plugin.
+* Improved: Existing gateway IDs, settings, tokens, webhook routes and events, and scheduled renewal jobs continue without payment reauthorization during upgrades.
+* Improved: Customer portal auto-renew controls now use the shared confirmation, toast, and visible loading systems.
+
+= v1.8.11 - 16 july, 2026 =
+* Added: [new] Cart Info Editor settings to hide first billing cycle, shipping charge, and duration details across classic and block carts, checkouts, emails, and mini/flying carts.
+
+= v1.8.10 - 14 july, 2026 =
+* Added: Support for customer-selected subscription terms.
+* Improved: Clearer trial and recurring billing details in carts and checkout.
+* Fixed: Customer-selected billing terms now carry reliably through checkout, renewals, and plan changes.
+
+= v1.8.9 - 9 july, 2026 =
+* Improved: UI.
+* Fixed: Renewal prorate issue.
+
+= v1.8.8 - 30 june, 2026 =
+* Improved: UI in classic checkout.
+* Fixed: Double checkout button in cart page.
+
+= v1.8.7 - 29 june, 2026 =
+* Fixed: Fatal error when a third-party plugin changed the global `$product` value to a string and ArraySubs later called `is_type()` on it.
+
+= v1.8.6 - 27 june, 2026 =
+* Added: Gutenberg block UX improvement.
+
+= v1.8.5 - 27 june, 2026 =
+* Added: Gutenberg block support for content restriction and member access.
+* Added: UX improvement.
+
+= v1.8.4 - 25 june, 2026 =
+* Added: Elementor widget controls for content restriction and member access.
+
+= v1.8.3 - 20 june, 2026 =
+* Fixed: CustomEndpoints status-counts and select-options REST routes now require `manage_woocommerce` or `manage_options`, preventing lower-privileged users from enumerating private admin data such as subscription counts, titles, and terms.
+* Fixed: Admin input, select, and button heights now stay aligned under WordPress 7.0 across subscription lists, Activity Audits, Gateway Logs, Role Mapping, Grace Period, and related admin screens.
+* Improved: Activity Audits table readability by allowing audit and renewal-failure columns to size to their content, replacing separate Author / Type / Visibility columns with a stacked Meta column, and restoring centered icon-and-label filter buttons.
+* Improved: Restriction Rule Builder condition separators now align more cleanly with nested condition rows.
+* Improved: Admin UI primary colors now follow the active WordPress admin color scheme through `--wp-admin-theme-color`, including DataList, FormBuilder, admin pages, shared components, and customer portal styles.
+* Improved: FormBuilder and DataList theme variables now use WordPress admin color variables with safe fallback values for older WordPress and frontend contexts.
+* Improved: Async CSS chunks now include a content hash in their filenames so rebuilt chunk styles invalidate browser caches correctly.
+
+= v1.8.2 - 7 june, 2026 =
+* Added: Renewal Sync settings in General Settings so new non-trial subscriptions can renew on the next billing-cycle boundary (next day, next store week, first day of next month, or January 1 for yearly plans).
+* Added: Renewal Sync first-charge options for either a prorated signup charge until the synced renewal date or a full recurring charge at signup.
+* Added: Easy Setup wizard questions for enabling Renewal Sync and choosing the first-charge behavior during initial store configuration.
+* Improved: Checkout, cart, and subscription summaries now show synced first-charge wording, the first full renewal date, and the correct next charge amount/date when Renewal Sync is active.
+* Improved: Renewal Sync now applies prorated signup pricing in cart and checkout, stores renewal-sync metadata on created subscriptions, and keeps future renewal dates anchored to the expected billing-cycle boundary.
+* Improved: Renewal Sync checkout support is now limited to manual/offline gateways and Stripe, with unsupported automatic gateways hidden or blocked when a synced subscription is in the cart.
+* Improved: Skip Renewal now accepts, stores, and returns a skip reason through the REST API and skip history metadata.
+* Improved: General Settings save actions now show a spinner/loading state while settings are being saved.
+* Improved: Updated readme product links from `arrayhash.com/arraysubs` to `arrayhash.com/product/arraysubs`.
+
+= v1.8.1 - 1 june, 2026 =
+* Added: Add New Subscription now prefills customer information when an admin selects a user, including invoice email, billing email, billing phone, billing address, primary shipping address, shipping phone, and saved additional shipping addresses.
+* Added: Manual subscription billing data now includes a dedicated Billing Email field, and shipping data now includes a Phone field.
+* Added: Saved Shipping Address selector on the Add New Subscription form, allowing admins to switch between the customer's primary and additional shipping addresses before saving.
+* Added: Manage Members profile editing UI for account details, billing address, primary shipping address, and multiple additional shipping addresses, with a shared SpinnerButton loading state during save.
+* Improved: Manage Members displays additional shipping addresses in the Addresses panel.
+* Improved: Core/pro customer profile data now stays aligned so member information edited in Manage Members can be reused by the manual subscription form.
+* Improved: Stripe automatic payment sync support in the pro companion now creates and repairs the ArraySubs Stripe webhook connection through the official WooCommerce Stripe API, syncs test/live webhook secrets, and keeps Gateway Health aligned with the connected webhook.
+* Fixed: Feature Manager invalid-row cancel leaves blank feature.
+* Fixed: Pro Plan fixture price mismatches QA plan.
+* Fixed: Feature Manager settings controls do not toggle from browser clicks.
+* Fixed: Subscription detail missing Feature Log entry point.
+
+= v1.8.0 - 23 may, 2026 =
+* Fixed: Shop Manager role can now access the ArraySubs admin menu and settings pages (required capability changed to manage_woocommerce).
+* Fixed: Admin top-level menu now labeled "ArraySubs" instead of "Subscription".
+* Fixed: Automatic Payments settings section is now hidden when ArraySubsPro is inactive.
+* Added: Customer Action controls with pause and resume managed from Skip & Pause settings.
+
+= v1.7.10 - 8 may, 2026 =
+* Added: Loading state added to all action buttons on admin panel and My Account.
+* Fixed: include error - order-subscriptions.php
+
+= v1.7.9 - 2 may, 2026 =
+* Added: Enhanced subscription action button styling and improved the customer portal layout.
+* Added: Enhanced subscription status handling and payment processing logic.
+* Added: Improved guest-customer subscription handling and status management.
+* Added: Enhanced retention and skip management logic with improved order handling and validation.
+
+= v1.7.8 - 29 april, 2026 =
+* Added: Enhanced subscription cancellation logic and loading styles in activity audits.
+* Added: Custom WooCommerce query vars for subscription endpoints and loading styles.
+
+= v1.7.7 - 29 april, 2026 =
+* Added: Payment retry controls with pre-retry charge verification, gateway-specific retry settings, manual retry actions, and gateway sync endpoints.
+* Added: Pending cancellation workflow with customer portal indicators, undo support, and customer/admin email notifications.
+* Added: Customer-facing subscription reactivation with a dedicated REST endpoint, portal button, and success/error handling.
+* Added: Enhanced plan switching with server-side proration enforcement and explicit switch fee handling.
+* Added: Pending switch details and cancellation controls in the subscription admin and customer portal.
+* Improved: Plan switching now resolves product prices through the centralized proration calculator and handles quantities consistently.
+* Improved: Renewal orders, notes, and timeline events now use structured event types for clearer tracking and display.
+* Improved: Customer portal API calls now use REST URL building helpers for better permalink compatibility.
+* Improved: Cancellation handling now consolidates subscription ID resolution and removes redundant meta updates.
+* Improved: Renewal order creation now handles shipping context dynamically.
+* Fixed: Scheduled cancellation checks now skip subscriptions that are already cancelled or expired.
+* Removed: Legacy sync-renewal settings, helper functions, UI cards, and unused styles.
+* Removed: Legacy portal action and suspension toggles from settings payloads and Easy Setup.
+
+= v1.7.6 - 15 april, 2026 =
+* Fixed: Suppression of add-to-cart success notice for one-click checkout.
+* Fixed: One subscription per customer validation in cart and checkout processes.
+* Fixed: Filter to hide cash on delivery for subscription checkout products.
+* Fixed: Trial quantity validation for subscription products in cart.
+* Fixed: Subscription gateway validation on reactivation to ensure proper billing setup.
+* Fixed: Next payment date is now calculated automatically from the billing schedule; manual editing, related hooks, and admin UI were removed.
+* Fixed: REST methods now use POST for retention offers and undo skip actions.
+* Fixed: Cancellation reasons handling now uses a single source-of-truth function for consistency.
+* Fixed: Customer portal settings no longer include menu title and position options.
+* Fixed: Renewal sync alert in General Settings now displays conditionally based on sync_enabled status.
+* ImpFixedroved: Localization for date and duration strings in formatting functions.
+* Removed: arraysubs_next_payment_date_changed hook and its AutoNotes handler.
+
+= v1.7.5 - 12 april, 2026 =
+* Improved: All action buttons are now position-fixed at the bottom for better UX.
+* Improved: Setup wizard next/prev navigation now auto-scrolls to the top.
+* Fixed: Free trial subscription checkout now handles payment skipping or enforcement per setting, with trial-only cart and signup fee detection, $0 trial pricing during order processing, preserved $0 prices during checkout migration, and trial-started hook firing at the correct time.
+* Fixed: Free trial label no longer shown with an incorrect 'every' prefix.
+
+= v1.7.4 - 10 april, 2026 =
+* Fixed: Header was sent before session start due to an unwanted newline.
+
+= v1.7.3 - 5 april, 2026 =
+* Improved: Added the user documentation URL.
+* Fixed: Minor bug fix.
+
+= v1.7.2 - 5 april, 2026 =
+* Fixed: Minor bug fix.
+
+= v1.7.1 - 28 march, 2026 =
+* Improved: CSS improvements.
+* Fixed: Minor bug fix.
+
+= v1.7.0 - 24 march, 2026 =
+* Added: [hot] [new] Automatic downgrade targets that can move a subscription to another plan when it expires or is cancelled.
+* Added: [hot] Multiple-subscription cart controls with new mixed-cart and billing-cycle settings, classic cart and Store API validation, and General Settings UI toggles.
+* Added: [new] A retention analytics page with overview and detailed logs.
+* Added: Checkout-time subscription migration flow with an auto-migrate-on-checkout setting, cart and order migration handling, and migration processing safeguards.
+* Improved: Settings sanitization and REST settings output for renewal sync, proration, automatic payments, feature manager options, and new multiple-subscription controls.
+* Improved: Cart validation and checkout messaging for mixed carts, multiple subscriptions, differing billing cycles, distinct subscription products, and one-per-product quantity rules.
+* Fix: A styled Help page with the correct help email address.
+* Fix: Renewal payment failure hooks and gateway failure handling for emails, notes, and renewal processing.
+
+= v1.6.0 - 20 march, 2026 =
+* Added: [new] Subscription tag in the WooCommerce product list.
+* Fixed: Product edit UI issues on larger screens.
+* Fixed: Different time zones being shown in different places.
+* Fixed: Duplicate note entries by standardizing subscription notes and the creation event.
+* Removed: Default subscription fields settings.
+* Removed: Place Order Text settings.
+
+= v1.5.0 - 18 march, 2026 =
+* Added: Toolkit settings for hiding the frontend admin bar and restricting `/wp-admin` and `/wp-login.php` access for non-admin users.
+* Added: Member Access discount rules for subscriber-only product discounts across products, categories, tags, cart, and checkout.
+* Added: Member Access ecommerce rules for members-only product visibility and purchase restrictions.
+
+= v1.4.0 =
+* Added: [hot] When a user accepts any retention offer, he will get an email confirmation as well.
+* Improved: [hot] System notes are now more detailed.
+* Improved: Separated retention flow.
+* Improved: Better UX.
+* Improved: Improved member access.
+
+= v1.3.0 =
+* Added: [new] Notes are added after a user takes an offer from the retention flow.
+* Added: [new] Already taken options are hidden in the next retention flow step.
+* Improved: CSS improvements.
+* Improved: Improved the retention flow UI in the customer portal.
+* Fixed: The retention flow secondary modal does not show up.
+* Fixed: Taking a retention offer does not update the next scheduled price.
+* Removed: Early renew due to payment gateway limitations.
+
+= v1.2.0 =
+* Improved: Improved the AJAX select field and its CSS in the Restriction page.
+* Fixed: Customer search not working in the Add New Subscription page.
+* Fixed: Product search not working in the Restriction page.
+
+= v1.1.0 =
+* Added: [new] Content restriction module.
+* Fixed: JS error and styling issues.
+
+= v1.0.0 =
+* Added: Initial release.
+* Added: Subscription product creation and management.
+* Added: Recurring billing system.
+* Added: Customer subscription portal.
+* Added: Email notifications.
+* Added: Refund and proration system.

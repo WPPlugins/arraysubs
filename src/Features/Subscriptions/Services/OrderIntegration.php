@@ -1120,6 +1120,15 @@ class OrderIntegration
      * - Automatic gateway available but payment method missing/expired: warning note
      * - Automatic gateway no longer available: warning that billing will be manual
      *
+     * A stored gateway ID alone does not make a subscription automatic.
+     * Checkout writes the WooCommerce method into `_payment_gateway` for every
+     * subscription, so bank transfer, cheque and cash on delivery arrive here
+     * as `bacs`, `cheque` and `cod`. Those, and any gateway ArraySubs cannot
+     * charge (a third-party method or a bare host-gateway alias without a
+     * captured credential), are manual billing. Only persisted automatic
+     * billing context — an ArraySubs gateway identity or provider-owned
+     * routing/credential meta — gets the availability checks below.
+     *
      * @param int    $subscription_id Subscription ID
      * @param string $old_status Previous status before reactivation
      */
@@ -1135,21 +1144,30 @@ class OrderIntegration
             return;
         }
 
-        $payment_method       = get_post_meta($subscription_id, '_payment_method', true);
-        $payment_method_title = get_post_meta($subscription_id, '_payment_method_title', true);
-        $payment_gateway      = get_post_meta($subscription_id, '_payment_gateway', true);
+        $payment_method_title = (string) get_post_meta($subscription_id, '_payment_method_title', true);
+        $payment_gateway      = (string) get_post_meta($subscription_id, '_payment_gateway', true);
 
-        $old_status_label = str_replace('arraysubs-', '', $old_status);
+        $old_status_label = arraysubs_get_subscription_status_name($old_status);
+        $gateway_title    = '' !== $payment_gateway
+            ? arraysubs_get_subscription_gateway_title($subscription_id, $payment_gateway)
+            : '';
+
+        $is_automatic_billing = '' !== $payment_gateway
+            && arraysubs_subscription_has_persisted_automatic_payment_context($subscription_id);
 
         // Manual payment subscription — no gateway checks needed
-        if (empty($payment_gateway)) {
+        if (!$is_automatic_billing) {
+            if ('' === $gateway_title) {
+                $gateway_title = '' !== $payment_method_title ? $payment_method_title : __('Manual', 'arraysubs');
+            }
+
             arraysubs_add_subscription_note(
                 $subscription_id,
                 sprintf(
                     /* translators: 1: old status, 2: payment method title */
                     __('Subscription reactivated from %1$s. Payment method: %2$s (manual billing).', 'arraysubs'),
                     $old_status_label,
-                    !empty($payment_method_title) ? $payment_method_title : __('Manual', 'arraysubs')
+                    $gateway_title
                 ),
                 'private',
                 0,
@@ -1163,7 +1181,7 @@ class OrderIntegration
         // Availability is the gateway's presence, not the subscription's
         // automatic classification: a binding the gateway refuses (errored)
         // is reported by the status check below and keeps its marker.
-        $is_gateway_available = GatewayRegistry::isRegistered((string) $payment_gateway);
+        $is_gateway_available = GatewayRegistry::isRegistered($payment_gateway);
 
         if (!$is_gateway_available) {
             // Gateway was set but is no longer registered/enabled (Pro deactivated or gateway disabled)
@@ -1181,10 +1199,10 @@ class OrderIntegration
             arraysubs_add_subscription_note(
                 $subscription_id,
                 sprintf(
-                    /* translators: 1: old status, 2: gateway slug */
+                    /* translators: 1: old status, 2: payment gateway title */
                     __('Subscription reactivated from %1$s. Warning: The automatic payment gateway (%2$s) is no longer available. Future renewals will use manual billing (invoice). The customer will need to pay renewal invoices manually, or the payment method must be updated.', 'arraysubs'),
                     $old_status_label,
-                    $payment_gateway
+                    $gateway_title
                 ),
                 'private',
                 0,
@@ -1209,7 +1227,7 @@ class OrderIntegration
                     /* translators: 1: old status, 2: payment method title */
                     __('Subscription reactivated from %1$s. Warning: No stored payment method found for the automatic gateway (%2$s). The customer must update their payment method before the next renewal, otherwise a manual invoice will be generated.', 'arraysubs'),
                     $old_status_label,
-                    !empty($payment_method_title) ? $payment_method_title : $payment_gateway
+                    $gateway_title
                 ),
                 'private',
                 0,
@@ -1227,7 +1245,7 @@ class OrderIntegration
                     /* translators: 1: old status, 2: payment method title, 3: gateway status */
                     __('Subscription reactivated from %1$s. Warning: The automatic payment gateway (%2$s) status is "%3$s". Automatic billing may not process until the gateway status is restored. If the gateway cannot be resumed, a manual invoice will be generated for the next renewal.', 'arraysubs'),
                     $old_status_label,
-                    !empty($payment_method_title) ? $payment_method_title : $payment_gateway,
+                    $gateway_title,
                     $gateway_status
                 ),
                 'private',
@@ -1246,7 +1264,7 @@ class OrderIntegration
                     /* translators: 1: old status, 2: payment method title */
                     __('Subscription reactivated from %1$s. Gateway: %2$s. Note: Auto-renew is currently disabled by the customer. The next renewal will generate a manual invoice unless auto-renew is re-enabled.', 'arraysubs'),
                     $old_status_label,
-                    !empty($payment_method_title) ? $payment_method_title : $payment_gateway
+                    $gateway_title
                 ),
                 'private',
                 0,
@@ -1263,7 +1281,7 @@ class OrderIntegration
                 /* translators: 1: old status, 2: payment method title */
                 __('Subscription reactivated from %1$s. Automatic billing will continue via %2$s.', 'arraysubs'),
                 $old_status_label,
-                !empty($payment_method_title) ? $payment_method_title : $payment_gateway
+                $gateway_title
             ),
             'private',
             0,

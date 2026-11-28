@@ -3,6 +3,7 @@ module.exports = {
   testEnvironment: "jsdom",
   testMatch: [
     "**/libs/__tests__/api-cache.test.js",
+    "**/libs/__tests__/money.test.js",
     "**/pages/Overview/__tests__/useOverview.test.js",
   ],
   modulePathIgnorePatterns: ["<rootDir>/zip/"],

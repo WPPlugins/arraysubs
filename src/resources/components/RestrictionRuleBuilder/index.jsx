@@ -9,6 +9,7 @@
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { __, sprintf } from "@wordpress/i18n";
+import { getCurrencyAffix } from "@libs/money";
 import {
   DndContext,
   DragOverlay,
@@ -87,7 +88,13 @@ export const defaultConditionTypes = [
         name: "amount",
         type: "number",
         label: __("Amount", "arraysubs"),
-        prefix: "$",
+        // Store currency symbol on WooCommerce's side; read at render time.
+        get prefix() {
+          return getCurrencyAffix().prefix;
+        },
+        get suffix() {
+          return getCurrencyAffix().suffix;
+        },
         defaultValue: 100,
       },
     ],

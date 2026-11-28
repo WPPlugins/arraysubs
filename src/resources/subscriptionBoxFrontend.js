@@ -30,6 +30,7 @@ function createBoxBuilder($overlay, cfg) {
 	let currentStep = 0;
 	const uploads = {}; // element_id => signed token from the upload endpoint
 	const pendingUploads = {}; // element_id => true while an upload is in flight
+	const uploadAttempts = {}; // element_id => id of the latest file change
 
 	// -------------------------------------------------------------------
 	// Money formatting (mirrors wc_price with localized separators)
@@ -170,10 +171,19 @@ function createBoxBuilder($overlay, cfg) {
 	// Notices + loading
 	// -------------------------------------------------------------------
 	let noticeTimer = null;
-	const showNotice = (message) => {
-		$notice.text(message).prop("hidden", false);
+	// Step index whose item-count rule the notice currently reports, so the
+	// notice can go away as soon as the customer fixes the selection.
+	let countNoticeStep = null;
+	const hideNotice = () => {
 		clearTimeout(noticeTimer);
-		noticeTimer = setTimeout(() => $notice.prop("hidden", true), 6000);
+		countNoticeStep = null;
+		$notice.prop("hidden", true);
+	};
+	const showNotice = (message, stepIndex = null) => {
+		$notice.text(message).prop("hidden", false);
+		countNoticeStep = stepIndex;
+		clearTimeout(noticeTimer);
+		noticeTimer = setTimeout(hideNotice, 6000);
 	};
 
 	// -------------------------------------------------------------------
@@ -205,77 +215,115 @@ function createBoxBuilder($overlay, cfg) {
 		}
 		$next.prop("hidden", isLast);
 		$submit.prop("hidden", !isLast);
-		$notice.prop("hidden", true);
+		hideNotice();
 
 		const $body = $form.find(".arraysubs-box-modal__body");
 		$body.scrollTop(0);
 	};
 
+	// Item-count rule of one product/categories element: the message to show,
+	// or "" when the selection fits.
+	const productElementError = ($element) => {
+		const min = parseInt($element.data("min"), 10) || 0;
+		const max = parseInt($element.data("max"), 10) || 0;
+		let qty = 0;
+		$element.find(".arraysubs-box-qty-input").each(function () {
+			qty += parseInt($(this).val(), 10) || 0;
+		});
+		if (min > 0 && qty < min) {
+			return sprintf(/* translators: %d: minimum item count. */ _n("Please select at least %d item in this step.", "Please select at least %d items in this step.", min, "arraysubs"), min);
+		}
+		if (max > 0 && qty > max) {
+			return sprintf(/* translators: %d: maximum item count. */ _n("You can select at most %d item in this step.", "You can select at most %d items in this step.", max, "arraysubs"), max);
+		}
+		return "";
+	};
+
+	const inputHasValue = ($element, type, elementId) => {
+		if (type === "text" || type === "textarea") {
+			return String($element.find(".arraysubs-box-field").val() || "").trim() !== "";
+		}
+		if (type === "select") {
+			return String($element.find("select").val() || "") !== "";
+		}
+		if (type === "checkbox" || type === "multiselect") {
+			return $element.find('input[type="checkbox"]:checked').length > 0;
+		}
+		if (type === "upload") {
+			return !!uploads[elementId];
+		}
+		return true;
+	};
+
+	// Inputs checked by Next/submit at least once; from then on they are
+	// re-checked on every edit, so an error never outlives its cause.
+	const checkedInputs = new Set();
+
+	// Required check + in-flight upload guard for one input element. A live
+	// check (while the customer edits) counts a file still uploading as an
+	// answer, so its error clears instead of switching to "Uploading…".
+	const validateInputElement = ($element, { live = false } = {}) => {
+		const required = String($element.data("required")) === "1";
+		const type = $element.data("element-type");
+		const elementId = $element.data("element-id");
+		const uploading = type === "upload" && !!pendingUploads[elementId];
+
+		let message = "";
+		if (uploading && !live) {
+			// Block progressing/submitting while a file is still uploading.
+			message = cfg.i18n.uploading;
+		} else if (required && !uploading && !inputHasValue($element, type, elementId)) {
+			message = cfg.i18n.required;
+		}
+
+		checkedInputs.add(elementId);
+		$element.find(".arraysubs-box-element__error").text(message).prop("hidden", message === "");
+		return message === "";
+	};
+
+	const revalidateInput = ($element) => {
+		if ($element.length && checkedInputs.has($element.data("element-id"))) {
+			validateInputElement($element, { live: true });
+		}
+	};
+
+	// First item-count problem of a step's product/categories elements, or "".
+	const stepCountError = (index) =>
+		$steps
+			.filter(`[data-step-index="${index}"]`)
+			.find(".arraysubs-box-element--products")
+			.toArray()
+			.map((element) => productElementError($(element)))
+			.find((message) => message !== "") || "";
+
+	// Keep the item-count notice in step with the selection: hide it once the
+	// step fits, or show the rule that still fails.
+	const refreshCountNotice = () => {
+		if (countNoticeStep === null) {
+			return;
+		}
+		const message = stepCountError(countNoticeStep);
+		if (message === "") {
+			hideNotice();
+		} else {
+			$notice.text(message);
+		}
+	};
+
 	const validateStep = (index) => {
 		const $step = $steps.filter(`[data-step-index="${index}"]`);
-		let valid = true;
 
-		// Product/categories elements: min/max totals.
-		$step.find(".arraysubs-box-element--products").each(function () {
-			if (!valid) {
-				return;
-			}
-			const $element = $(this);
-			const min = parseInt($element.data("min"), 10) || 0;
-			const max = parseInt($element.data("max"), 10) || 0;
-			let qty = 0;
-			$element.find(".arraysubs-box-qty-input").each(function () {
-				qty += parseInt($(this).val(), 10) || 0;
-			});
-			if (min > 0 && qty < min) {
-				showNotice(sprintf(/* translators: %d: minimum item count. */ _n("Please select at least %d item in this step.", "Please select at least %d items in this step.", min, "arraysubs"), min));
-				valid = false;
-			} else if (max > 0 && qty > max) {
-				showNotice(sprintf(/* translators: %d: maximum item count. */ _n("You can select at most %d item in this step.", "You can select at most %d items in this step.", max, "arraysubs"), max));
-				valid = false;
-			}
-		});
-
-		if (!valid) {
+		// Product/categories elements: min/max totals, first problem only.
+		const productError = stepCountError(index);
+		if (productError) {
+			showNotice(productError, index);
 			return false;
 		}
 
-		// Input elements: required checks + in-flight upload guard.
+		// Input elements: every field is checked so no earlier error is left over.
+		let valid = true;
 		$step.find(".arraysubs-box-element--input").each(function () {
-			if (!valid) {
-				return;
-			}
-			const $element = $(this);
-			const required = String($element.data("required")) === "1";
-			const type = $element.data("element-type");
-			const elementId = $element.data("element-id");
-			const $error = $element.find(".arraysubs-box-element__error");
-			$error.prop("hidden", true);
-
-			// Block progressing/submitting while a file is still uploading.
-			if (type === "upload" && pendingUploads[elementId]) {
-				$error.text(cfg.i18n.uploading).prop("hidden", false);
-				valid = false;
-				return;
-			}
-
-			if (!required) {
-				return;
-			}
-
-			let hasValue = true;
-			if (type === "text" || type === "textarea") {
-				hasValue = String($element.find(".arraysubs-box-field").val() || "").trim() !== "";
-			} else if (type === "select") {
-				hasValue = String($element.find("select").val() || "") !== "";
-			} else if (type === "checkbox" || type === "multiselect") {
-				hasValue = $element.find('input[type="checkbox"]:checked').length > 0;
-			} else if (type === "upload") {
-				hasValue = !!uploads[elementId];
-			}
-
-			if (!hasValue) {
-				$error.text(cfg.i18n.required).prop("hidden", false);
+			if (!validateInputElement($(this))) {
 				valid = false;
 			}
 		});
@@ -366,6 +414,11 @@ function createBoxBuilder($overlay, cfg) {
 	});
 
 	// Quantity steppers.
+	const selectionChanged = () => {
+		updateTotals();
+		refreshCountNotice();
+	};
+
 	$form.on("click", ".arraysubs-box-qty-plus", function () {
 		const $card = $(this).closest(".arraysubs-box-card");
 		const $input = $card.find(".arraysubs-box-qty-input");
@@ -378,7 +431,7 @@ function createBoxBuilder($overlay, cfg) {
 		$input.val(next).prop("hidden", false);
 		$card.find(".arraysubs-box-qty-minus").prop("hidden", false);
 		$card.addClass("is-selected");
-		updateTotals();
+		selectionChanged();
 	});
 
 	$form.on("click", ".arraysubs-box-qty-minus", function () {
@@ -391,7 +444,7 @@ function createBoxBuilder($overlay, cfg) {
 			$card.find(".arraysubs-box-qty-minus").prop("hidden", true);
 			$card.removeClass("is-selected");
 		}
-		updateTotals();
+		selectionChanged();
 	});
 
 	$form.on("change", ".arraysubs-box-qty-input", function () {
@@ -405,7 +458,7 @@ function createBoxBuilder($overlay, cfg) {
 			$card.find(".arraysubs-box-qty-minus").prop("hidden", true);
 			$card.removeClass("is-selected");
 		}
-		updateTotals();
+		selectionChanged();
 	});
 
 	// Uploads: send immediately, keep the signed token for the payload.
@@ -417,18 +470,29 @@ function createBoxBuilder($overlay, cfg) {
 		const elementId = $element.data("element-id");
 		const file = input.files && input.files[0];
 
+		// Every change supersedes an upload still in flight for this field, so
+		// a late response can never restore a file the field no longer shows.
+		const attempt = (uploadAttempts[elementId] || 0) + 1;
+		uploadAttempts[elementId] = attempt;
+		const isLatest = () => uploadAttempts[elementId] === attempt;
+
 		if (!file) {
 			delete uploads[elementId];
 			delete pendingUploads[elementId];
 			$status.text("");
+			revalidateInput($element);
 			return;
 		}
 
 		const maxMb = parseInt($upload.data("max-mb"), 10) || 5;
 		if (file.size > maxMb * 1024 * 1024) {
+			// The field is emptied, so an earlier upload must not be sent either.
+			delete uploads[elementId];
+			delete pendingUploads[elementId];
 			$status.text("");
 			showNotice(sprintf(cfg.i18n.fileTooLarge, maxMb));
 			input.value = "";
+			revalidateInput($element);
 			return;
 		}
 
@@ -442,6 +506,7 @@ function createBoxBuilder($overlay, cfg) {
 		delete uploads[elementId];
 		pendingUploads[elementId] = true;
 		$status.text(cfg.i18n.uploading);
+		revalidateInput($element);
 
 		$.ajax({
 			url: cfg.ajaxUrl,
@@ -451,6 +516,9 @@ function createBoxBuilder($overlay, cfg) {
 			contentType: false,
 		})
 			.done((response) => {
+				if (!isLatest()) {
+					return;
+				}
 				if (response && response.success && response.data && response.data.token) {
 					uploads[elementId] = response.data.token;
 					$status.text(response.data.name);
@@ -465,13 +533,26 @@ function createBoxBuilder($overlay, cfg) {
 				}
 			})
 			.fail(() => {
+				if (!isLatest()) {
+					return;
+				}
 				$status.text("");
 				showNotice(cfg.i18n.uploadFailed);
 				input.value = "";
 			})
 			.always(() => {
+				if (!isLatest()) {
+					return;
+				}
 				delete pendingUploads[elementId];
+				revalidateInput($element);
 			});
+	});
+
+	// Text, textarea, select and checkbox answers: re-check on every edit once
+	// Next has checked the field (uploads re-check from the handler above).
+	$form.on("input change", ".arraysubs-box-element--input :input:not(.arraysubs-box-upload__input)", function () {
+		revalidateInput($(this).closest(".arraysubs-box-element--input"));
 	});
 
 	// Navigation.

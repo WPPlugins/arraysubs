@@ -231,9 +231,14 @@ function arraysubs_subscription_has_persisted_automatic_payment_context(int $sub
         }
     }
 
+    // A provider-written status (active, inactive, errored, ...) is evidence.
+    // `unavailable` is not: core writes it on reactivation only after this
+    // check already found an automatic gateway, and that gateway's routing
+    // keys stay in place. On its own it would turn a bank transfer
+    // subscription into an "automatic" one.
     $gateway_status = sanitize_key((string) get_post_meta($subscription_id, '_gateway_status', true));
 
-    return $gateway_status !== '' && !in_array($gateway_status, ['detached', 'manual'], true);
+    return $gateway_status !== '' && !in_array($gateway_status, ['detached', 'manual', 'unavailable'], true);
 }
 
 /**

@@ -83,7 +83,7 @@ const ScheduleSection = ({ schedule, onChange, flexibleAvailable }) => {
 						</li>
 						<li>
 							{__(
-								"Adding a box empties the cart first: a box is bought on its own, its contents are added to the order at zero cost, and the whole box renews or cancels as a single subscription.",
+								"A box joins the cart like any other subscription product, so your subscription cart rules apply. Its contents are added to the order at zero cost, and the whole box renews or cancels as a single subscription.",
 								"arraysubs"
 							)}
 						</li>

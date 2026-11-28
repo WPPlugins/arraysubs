@@ -333,9 +333,7 @@ class RenewalFailureController extends BaseRestController
             'subscription_id'       => $subscription_id,
             'subscription_number'   => $subscription_id,
             'subscription_status'   => $subscription->post_status,
-            'subscription_label'    => function_exists('arraysubs_get_status_label')
-                ? arraysubs_get_status_label($subscription->post_status)
-                : $subscription->post_status,
+            'subscription_label'    => arraysubs_get_subscription_status_name($subscription->post_status),
             'subscription_url'      => '#/subscriptions/detail/' . $subscription_id,
             'customer_id'           => $customer_id,
             'customer_name'         => $customer_name,

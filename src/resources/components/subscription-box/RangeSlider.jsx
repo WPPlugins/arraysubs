@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
 import { __ } from "@wordpress/i18n";
+import { formatMoney } from "@libs/money";
 
 const SEGMENT_COLORS = [
 	"#2e9e4f",
@@ -23,9 +24,9 @@ export const rangeColor = (index) => SEGMENT_COLORS[index % SEGMENT_COLORS.lengt
  * N+1 ranges. Overlaid native range inputs — track ignores pointer events,
  * thumbs re-enable them — with JS clamping between neighbors.
  */
-const RangeSlider = ({ boundaries, onChange, scaleMax, isCount, currencySymbol }) => {
+const RangeSlider = ({ boundaries, onChange, scaleMax, isCount }) => {
 	const format = (value) =>
-		isCount ? String(Math.round(value)) : `${currencySymbol}${Number(value).toFixed(2).replace(/\.00$/, "")}`;
+		isCount ? String(Math.round(value)) : formatMoney(value, { trimZeros: true });
 
 	const gradient = useMemo(() => {
 		if (boundaries.length === 0) {

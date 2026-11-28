@@ -172,6 +172,7 @@ const PaymentTimeline = ({
     // Status changes
     if (
       lowerContent.includes("status changed") ||
+      lowerContent.includes("status set to") ||
       lowerContent.includes("activated")
     ) {
       return {
@@ -296,6 +297,12 @@ const PaymentTimeline = ({
           type: "renewal",
           status: "pending",
           title: __("Renewal Invoice Created", "arraysubs"),
+        };
+      case "payment_method_changed":
+        return {
+          type: "action",
+          status: "info",
+          title: __("Payment Method Changed", "arraysubs"),
         };
       case "renewal_payment_succeeded":
         return {

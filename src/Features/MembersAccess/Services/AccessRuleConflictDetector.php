@@ -550,14 +550,24 @@ class AccessRuleConflictDetector
 
         switch ($type) {
             case 'subscription_status':
+                $statuses = array_map(
+                    static fn($status) => '' === (string) $status
+                        ? ''
+                        : arraysubs_get_subscription_status_name((string) $status),
+                    (array) ($rule['statuses'] ?? [])
+                );
                 return sprintf(
                     /* translators: %s: subscription status list. */
                     __('Subscription status is %s', 'arraysubs'),
-                    $this->formatList($rule['statuses'] ?? [])
+                    $this->formatList($statuses)
                 );
 
             case 'user_role':
-                $roles = $rule['roles'] ?? [];
+                $role_names = arraysubs_get_role_names();
+                $roles      = array_map(
+                    static fn($role) => $role_names[(string) $role] ?? (string) $role,
+                    (array) ($rule['roles'] ?? [])
+                );
                 return sprintf(
                     /* translators: %s: role list. */
                     __('User role is %s', 'arraysubs'),

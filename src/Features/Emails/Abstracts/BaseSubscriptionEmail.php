@@ -336,7 +336,7 @@ abstract class BaseSubscriptionEmail extends \WC_Email
         );
         $this->placeholders['{billing_period}']     = $billing_period;
         $this->placeholders['{payment_method}']     = get_post_meta($this->subscription_id, '_payment_method_title', true) ?: __('N/A', 'arraysubs');
-        $this->placeholders['{subscription_status}'] = \arraysubs_get_status_label(
+        $this->placeholders['{subscription_status}'] = \arraysubs_get_subscription_status_name(
             $this->subscription->post_status
         );
         $this->placeholders['{my_account_url}']     = wc_get_account_endpoint_url('subscriptions');
@@ -409,7 +409,7 @@ abstract class BaseSubscriptionEmail extends \WC_Email
 
         // Get subscription status safely
         $subscription_status = $this->subscription
-            ? arraysubs_get_status_label($this->subscription->post_status)
+            ? arraysubs_get_subscription_status_name($this->subscription->post_status)
             : (string) $this->placeholders['{subscription_status}'];
 
         $start_date = $this->subscription_id ? get_post_meta($this->subscription_id, '_start_date', true) : '';

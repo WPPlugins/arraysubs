@@ -192,7 +192,6 @@
     color: var(--as-mi-primary);
     background: var(--as-mi-primary-tint);
     border-radius: var(--arraysubs-radius-pill);
-    text-transform: capitalize;
   }
 
   &__profile-side {
@@ -822,10 +821,6 @@
     color: var(--as-mi-muted);
     font-size: 12px;
     font-weight: 400;
-  }
-
-  &__capitalize {
-    text-transform: capitalize;
   }
 
   &__code {

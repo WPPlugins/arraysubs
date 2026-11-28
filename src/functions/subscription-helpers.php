@@ -27,23 +27,6 @@ function arraysubs_get_subscription_statuses(): array
 }
 
 /**
- * Get subscription status label
- *
- * @param string $status Status slug (with or without 'arraysubs-' prefix)
- * @return string Status label
- */
-function arraysubs_get_status_label(string $status): string
-{
-    // Add prefix if not present
-    if (strpos($status, 'arraysubs-') !== 0) {
-        $status = 'arraysubs-' . $status;
-    }
-
-    $statuses = arraysubs_get_subscription_statuses();
-    return $statuses[$status] ?? ucfirst(str_replace('arraysubs-', '', $status));
-}
-
-/**
  * Acquire the mutation lock for a subscription.
  *
  * @param int $subscription_id Subscription ID.

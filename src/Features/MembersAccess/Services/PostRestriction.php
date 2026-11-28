@@ -336,7 +336,7 @@ class PostRestriction
             'restField'      => PostRestrictionConfig::REST_FIELD,
             'formField'      => self::FORM_FIELD,
             'statuses'       => $this->statusOptions(),
-            'roles'          => $this->roleOptions(),
+            'roles'          => arraysubs_get_role_options(),
             'defaults'       => PostRestrictionConfig::defaults(),
             'defaultMessage' => wp_strip_all_tags(arraysubs_resolve_restricted_message('', 0)),
             'contentGateUrl' => esc_url_raw(arraysubs_get_content_gate_admin_url('default-message')),
@@ -358,24 +358,6 @@ class PostRestriction
                     'value' => (string) preg_replace('/^arraysubs-/', '', $slug),
                     'label' => $label,
                 ];
-            }
-        }
-
-        return $options;
-    }
-
-    /**
-     * WordPress role options as { value, label }.
-     *
-     * @return array<int,array{value:string,label:string}>
-     */
-    private function roleOptions(): array
-    {
-        $options = [];
-
-        if (function_exists('wp_roles')) {
-            foreach (wp_roles()->get_names() as $slug => $label) {
-                $options[] = ['value' => $slug, 'label' => $label];
             }
         }
 

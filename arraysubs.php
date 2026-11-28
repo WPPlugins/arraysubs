@@ -8,12 +8,12 @@ use ArraySubs\Supports\PluginOffboarding;
 defined('ABSPATH') || exit;
 
 /**
- * Plugin Name: ArraySubs - Subscriptions for WooCommerce Recurring Payments with Membership Content Restriction
+ * Plugin Name: Subscriptions for WooCommerce - Membership & Recurring Billing
  * Description: Manage WooCommerce subscriptions with Stripe automatic payments, subscription box builder, recurring billing, membership & content restriction.
- * Plugin URI: https://subscriptionplugin.pro/?utm_source=arraysubs-free&utm_medium=plugin&utm_campaign=plugins-list&utm_content=plugin-uri
+ * Plugin URI: https://subscriptionplugin.pro/
  * Author: Emran
- * Version: 2.1.3
- * Author URI: https://subscriptionplugin.pro/?utm_source=arraysubs-free&utm_medium=plugin&utm_campaign=plugins-list&utm_content=author-uri
+ * Version: 2.1.4
+ * Author URI: https://subscriptionplugin.pro/
  * License: GPLv3 or later
  * License URI: https://www.gnu.org/licenses/gpl-3.0.html
  * Requires at least: 6.6
@@ -29,7 +29,7 @@ defined('ABSPATH') || exit;
 
 // define version constant 
 if (!defined('ARRAYSUBS_VERSION')) {
-	define('ARRAYSUBS_VERSION', '2.1.3');
+	define('ARRAYSUBS_VERSION', '2.1.4');
 }
 
 // plugin prefix constant
@@ -238,7 +238,16 @@ final class ArraySubs
 		];
 
 		if (!defined('ARRAYSUBSPRO_VERSION')) {
-			$shortcuts['you_may_need'] = '<a href="' . esc_url(Config::get('plugin.website_url')) . '" style="color: #d63638;" target="_blank" rel="noopener noreferrer">' . esc_html__('You may also need', 'arraysubs') . '</a>';
+			$offer_url = add_query_arg(
+				[
+					'utm_source'   => 'arraysubs-free',
+					'utm_medium'   => 'plugin',
+					'utm_campaign' => 'plugins-list',
+					'utm_content'  => 'you-may-also-need',
+				],
+				Config::get('plugin.website_url')
+			);
+			$shortcuts['you_may_need'] = '<a href="' . esc_url($offer_url) . '" style="color: #d63638;" target="_blank" rel="noopener noreferrer">' . esc_html__('You may need', 'arraysubs') . '</a>';
 		}
 
 		$shortcuts['review'] = '<a href="https://wordpress.org/support/plugin/arraysubs/reviews/#new-post" target="_blank" rel="noopener noreferrer">' . esc_html__('Review', 'arraysubs') . '</a>';

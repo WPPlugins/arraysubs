@@ -2,7 +2,7 @@ import React from "react";
 import { __ } from "@wordpress/i18n";
 import { Link, useLocation } from "react-router-dom";
 import SpinnerButton from "@libs/confirm-dialog/SpinnerButton";
-import SettingsLastSavedAt from "./SettingsLastSavedAt";
+import SettingsLastSavedAt, { useLastSavedAt } from "./SettingsLastSavedAt";
 
 /**
  * Save and Discard bar for settings editors.
@@ -24,6 +24,10 @@ const SettingsActionFooter = ({
   const isSettingsPage =
     pathname === "/settings" || pathname.startsWith("/settings/");
   const actionsDisabled = disabled || !hasChanges;
+  const savedAt = useLastSavedAt(lastSavedAt);
+  // Skip the meta column when it would be empty so no blank gap or mobile
+  // row sits between the buttons.
+  const hasMeta = isSettingsPage || Boolean(savedAt);
 
   return (
     <div className="arraysubs-settings-actions arraysubs-bottom-fixed-actions">
@@ -40,14 +44,16 @@ const SettingsActionFooter = ({
             {saveLabel}
           </SpinnerButton>
 
-          <div className="arraysubs-bottom-fixed-actions__meta">
-            {isSettingsPage && (
-              <Link to="/easy-setup" className="button-link">
-                {__("Easy Setup & Import Export", "arraysubs")}
-              </Link>
-            )}
-            <SettingsLastSavedAt value={lastSavedAt} />
-          </div>
+          {hasMeta && (
+            <div className="arraysubs-bottom-fixed-actions__meta">
+              {isSettingsPage && (
+                <Link to="/easy-setup" className="button-link">
+                  {__("Easy Setup & Import Export", "arraysubs")}
+                </Link>
+              )}
+              <SettingsLastSavedAt value={savedAt} />
+            </div>
+          )}
 
           <button
             type="button"

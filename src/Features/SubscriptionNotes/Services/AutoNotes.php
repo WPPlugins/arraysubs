@@ -393,11 +393,26 @@ class AutoNotes
         $content = sprintf(
             /* translators: 1: old payment method, 2: new payment method */
             __('Payment method changed from %1$s to %2$s.', 'arraysubs'),
-            '<strong>' . esc_html($old_method) . '</strong>',
-            '<strong>' . esc_html($new_method) . '</strong>'
+            '<strong>' . esc_html($this->getPaymentMethodTitle($old_method)) . '</strong>',
+            '<strong>' . esc_html($this->getPaymentMethodTitle($new_method)) . '</strong>'
         );
 
-        arraysubs_add_system_note($subscription_id, $content, 'customer', 'subscription', 'renewal_invoice_created');
+        arraysubs_add_system_note($subscription_id, $content, 'customer', 'subscription', 'payment_method_changed');
+    }
+
+    /**
+     * Get the title of a payment method ID ("bacs" becomes "Direct bank transfer").
+     *
+     * @param string $method Payment method ID.
+     * @return string
+     */
+    private function getPaymentMethodTitle(string $method): string
+    {
+        if ('' === $method) {
+            return __('None', 'arraysubs');
+        }
+
+        return arraysubs_get_subscription_gateway_title(0, $method);
     }
 
     /**
@@ -824,23 +839,41 @@ class AutoNotes
         );
         $status_context = (string) get_post_meta($subscription_id, '_arraysubs_status_change_context', true);
 
-        $base = sprintf(
-            /* translators: 1: old subscription status label, 2: new subscription status label */
-            __('Status changed from %1$s to %2$s.', 'arraysubs'),
-            '<strong>' . esc_html($old_label) . '</strong>',
-            '<strong>' . esc_html($new_label) . '</strong>'
-        );
+        // A new subscription "changes" from WordPress's pseudo status `new`
+        // (or `auto-draft`). That is its first status, not a change.
+        $is_initial_status = in_array($old_status, ['new', 'auto-draft'], true);
+
+        if ($is_initial_status) {
+            $base = sprintf(
+                /* translators: %s: new subscription status label */
+                __('Status set to %s.', 'arraysubs'),
+                '<strong>' . esc_html($new_label) . '</strong>'
+            );
+            $actor_sentence = sprintf(
+                /* translators: %s: actor display */
+                __('Set by %s.', 'arraysubs'),
+                esc_html($actor['display'])
+            );
+        } else {
+            $base = sprintf(
+                /* translators: 1: old subscription status label, 2: new subscription status label */
+                __('Status changed from %1$s to %2$s.', 'arraysubs'),
+                '<strong>' . esc_html($old_label) . '</strong>',
+                '<strong>' . esc_html($new_label) . '</strong>'
+            );
+            $actor_sentence = sprintf(
+                /* translators: %s: actor display */
+                __('Changed by %s.', 'arraysubs'),
+                esc_html($actor['display'])
+            );
+        }
 
         if ('arraysubs-cancelled' === $new_status) {
             return $this->buildCancellationStatusMessage($subscription_id, $base, $actor);
         }
 
         if ('arraysubs-on-hold' === $new_status) {
-            $message = $base . ' ' . sprintf(
-                /* translators: %s: actor display */
-                __('Changed by %s.', 'arraysubs'),
-                esc_html($actor['display'])
-            );
+            $message = $base . ' ' . $actor_sentence;
 
             if ('payment_failure' === $status_context) {
                 $message .= ' ' . __('The subscription was placed on hold because the payment did not complete.', 'arraysubs');
@@ -859,11 +892,7 @@ class AutoNotes
             );
         }
 
-        return $base . ' ' . sprintf(
-            /* translators: %s: actor display */
-            __('Changed by %s.', 'arraysubs'),
-            esc_html($actor['display'])
-        );
+        return $base . ' ' . $actor_sentence;
     }
 
     /**
@@ -1121,21 +1150,7 @@ class AutoNotes
             return '';
         }
 
-        $labels = [
-            'arraysubs_paypal' => 'PayPal',
-            'arraysubs_paddle' => 'Paddle',
-            'stripe'          => 'Stripe',
-            'paypal'          => 'PayPal',
-            'paddle'          => 'Paddle',
-        ];
-
-        if (isset($labels[$gateway])) {
-            return $labels[$gateway];
-        }
-
-        $gateway = preg_replace('/^arraysubs_/', '', $gateway) ?: $gateway;
-
-        return ucwords(str_replace(['_', '-'], ' ', $gateway));
+        return arraysubs_get_subscription_gateway_title($subscription_id, $gateway);
     }
 
     /**

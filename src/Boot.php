@@ -292,6 +292,8 @@ class Boot
             $states = WC()->countries->get_states();
         }
 
+        // The store price settings (arraysubs_get_price_settings()) serve admin
+        // amount fields and @libs/money, which prints amounts the way wc_price() does.
         return [
             'version' => ARRAYSUBS_VERSION,
             'appTitle' => esc_html__('ArraySubs', 'arraysubs'),
@@ -314,15 +316,9 @@ class Boot
             'countries' => $countries,
             'shippingCountries' => $shipping_countries,
             'states' => $states,
-            // Store currency for admin amount fields; position is WooCommerce's
-            // left, right, left_space, or right_space.
-            'currencySymbol' => function_exists('get_woocommerce_currency_symbol')
-                ? html_entity_decode(get_woocommerce_currency_symbol(), ENT_QUOTES, 'UTF-8')
-                : '',
-            'currencyPosition' => (string) get_option('woocommerce_currency_pos', 'left'),
             // Active saved-text provider and its target languages for the per-field translate control.
             'translations' => $this->translationLanguages(),
-        ];
+        ] + arraysubs_get_price_settings();
     }
 
     /** provider, languages, sourceLanguage, conflict; languages are empty for users who may not translate. */

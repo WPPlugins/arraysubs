@@ -93,6 +93,11 @@ trait TrialCheckoutTrait
      * subscription order has no physical shipping work left: zero-total signups
      * or subscription-only orders whose products do not need shipping.
      *
+     * WooCommerce also asks this filter which status records the paid date
+     * (WC_Order::maybe_set_date_paid() on every status change). A subscription
+     * order that already sits in `processing` was paid there, so that status
+     * answers for it and the paid date is recorded when it is reached.
+     *
      * @param string    $status   Proposed next order status.
      * @param int       $order_id WooCommerce order ID.
      * @param \\WC_Order $order    Order object.
@@ -100,6 +105,18 @@ trait TrialCheckoutTrait
      */
     public function filterSubscriptionPaymentCompleteOrderStatus(string $status, int $order_id, $order): string
     {
+        // A store that marks a bank transfer or cheque paid, or a gateway that
+        // sets the status itself, moves the order straight to Processing, and
+        // ArraySubs activates or renews the subscription there. Answering
+        // Completed here would leave that paid order without a paid date until
+        // it is completed, so the plan-change credit, the revenue reports and
+        // the refund and double-charge checks would not count its cycle as
+        // paid. payment_complete() never reaches this branch: it only moves
+        // unpaid orders, which still go to Completed below.
+        if ($this->isProcessingSubscriptionOrder($order)) {
+            return 'processing';
+        }
+
         if (
             $this->isZeroTotalInitialSubscriptionOrder($order)
             || $this->isCompletableInitialSubscriptionOrder($order)
@@ -215,6 +232,30 @@ trait TrialCheckoutTrait
         }
 
         return false;
+    }
+
+    /**
+     * Whether a subscription order is in Processing, where it counts as paid.
+     *
+     * Covers initial, renewal, plan-switch and checkout-migration orders.
+     * Cash on delivery keeps WooCommerce's own rule: its money arrives on
+     * delivery, so the paid date waits for Completed.
+     *
+     * @param \WC_Order|mixed $order Order object.
+     * @return bool
+     */
+    private function isProcessingSubscriptionOrder($order): bool
+    {
+        if (
+            !$order instanceof \WC_Order
+            || !$order->has_status('processing')
+            || 'cod' === $order->get_payment_method()
+            || !function_exists('arraysubs_get_subscription_ids_for_order')
+        ) {
+            return false;
+        }
+
+        return !empty(arraysubs_get_subscription_ids_for_order($order));
     }
 
     /**

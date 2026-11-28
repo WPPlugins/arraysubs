@@ -69,6 +69,35 @@ class SubscriptionBoxProduct extends \WC_Product_Simple
     }
 
     /**
+     * Boxes have no regular price: a box costs the total of its contents.
+     *
+     * Saving a box clears its stored prices, and a product save writes these
+     * empty values, but a price can still be left in the product meta, for
+     * example by a database import or a direct meta write. It is never read,
+     * so a box is never presented as on sale: no sale flash, no
+     * struck-through price in the cart, and coupons that exclude sale items
+     * still apply to it.
+     *
+     * @param string $context Request context.
+     * @return string
+     */
+    public function get_regular_price($context = 'view')
+    {
+        return '';
+    }
+
+    /**
+     * Boxes have no sale price (see get_regular_price()).
+     *
+     * @param string $context Request context.
+     * @return string
+     */
+    public function get_sale_price($context = 'view')
+    {
+        return '';
+    }
+
+    /**
      * The box must be assembled on the product page.
      *
      * @return string

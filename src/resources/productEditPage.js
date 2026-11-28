@@ -2,12 +2,12 @@ import { getRequestLocale } from "@libs/locale";
 import "@scss/product-edit-page/index.scss";
 import { __ } from "@wordpress/i18n";
 import { copyTextToClipboard } from "@libs/clipboard";
+import { formatMoney, getStoreCurrency } from "@libs/money";
 
 (function ($) {
   "use strict";
 
   const config = window.arraySubsductEdit || {};
-  const currencySymbol = config.currencySymbol || "$";
   const locale = getRequestLocale();
   const i18n = config.i18n || {};
 
@@ -62,12 +62,23 @@ import { copyTextToClipboard } from "@libs/clipboard";
   }
 
   function formatPrice(price) {
-    if (!price || price === "" || Number.parseFloat(price) === 0) {
+    // WooCommerce price inputs use the store's decimal separator (12,50).
+    const { decimalSeparator } = getStoreCurrency();
+    const raw = String(price ?? "").trim();
+    const amount = Number.parseFloat(
+      decimalSeparator && decimalSeparator !== "."
+        ? raw.split(decimalSeparator).join(".")
+        : raw,
+    );
+
+    if (!Number.isFinite(amount) || amount === 0) {
       return `<em>${i18n.notSet || __("Not set", "arraysubs")}</em>`;
     }
 
-    const priceFormatted = Number.parseFloat(price).toFixed(2);
-    return `<span class="woocommerce-Price-amount amount"><bdi><span class="woocommerce-Price-currencySymbol">${currencySymbol}</span>${priceFormatted}</bdi></span>`;
+    // Same price format as wc_price(): symbol position, decimals, separators.
+    return $('<span class="woocommerce-Price-amount amount"></span>')
+      .append($("<bdi></bdi>").text(formatMoney(amount)))
+      .prop("outerHTML");
   }
 
   function formatDate(dateString) {

@@ -73,6 +73,15 @@
     &:active {
       cursor: grabbing;
     }
+
+    &--pinned,
+    &--pinned:hover,
+    &--pinned:active {
+      background: none;
+      color: #999;
+      cursor: default;
+      user-select: none;
+    }
   }
 
   &__label {

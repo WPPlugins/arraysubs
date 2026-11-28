@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { __, sprintf, _n } from "@wordpress/i18n";
 import { ArrowLeft, ArrowRight, Save, Settings2 } from "lucide-react";
 import Modal from "@libs/modal";
+import { formatMoney } from "@libs/money";
 import { useConfirm } from "@libs/confirm-dialog";
 import StepsBuilder, { makeDefaultStep } from "./StepsBuilder";
 import DiscountBuilder from "./DiscountBuilder";
@@ -323,7 +324,7 @@ const BoxConfigEditor = ({
 	const formatPoint = (value) =>
 		config.discounts.basis === "total_count"
 			? String(Math.round(value))
-			: `${env.currencySymbol || ""}${Number(value).toFixed(2).replace(/\.00$/, "")}`;
+			: formatMoney(value, { trimZeros: true });
 
 	const rangeBoundsLabel = (index) => {
 		const bounds = config.discounts.boundaries;
@@ -456,7 +457,7 @@ const BoxConfigEditor = ({
 										{range.discount.type === "none" && "—"}
 										{range.discount.type === "percent" && `${range.discount.amount}%`}
 										{range.discount.type === "fixed" &&
-											`${env.currencySymbol || ""}${Number(range.discount.amount).toFixed(2)}`}
+											formatMoney(range.discount.amount)}
 									</td>
 									<td>
 										{range.freebies.length === 0

@@ -187,6 +187,9 @@ class AuditDataCache
             defined('ARRAYSUBSPRO_VERSION') ? ARRAYSUBSPRO_VERSION : '',
             determine_locale(), get_option('timezone_string'), get_option('gmt_offset'),
             get_option('date_format'), get_option('time_format'),
+            // Snapshots can hold wc_price() strings (such as a renewal order
+            // total), so a price format change must not serve old ones.
+            arraysubs_get_price_settings_scope(),
             get_option('arraysubs_settings', []), get_option('active_plugins', []),
             get_site_option('active_sitewide_plugins', []),
             $generation, $request->get_route(), $params,

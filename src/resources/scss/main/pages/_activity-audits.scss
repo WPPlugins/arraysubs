@@ -701,13 +701,26 @@
   }
 }
 
-.arraysubs-portal-failures-table__col--http {
-  width: 72px;
-  white-space: nowrap;
-}
-
 .arraysubs-portal-failures-table {
   min-width: 960px;
+
+  &__col--reason {
+    width: 28%;
+  }
+
+  &__reason {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 6px;
+    color: #1d2327;
+    line-height: 1.5;
+
+    svg {
+      flex-shrink: 0;
+      margin-top: 3px;
+      color: #d63638;
+    }
+  }
 }
 
 .arraysubs-portal-failure-details {

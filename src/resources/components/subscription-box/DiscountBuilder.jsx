@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { __, _n, sprintf } from "@wordpress/i18n";
 import { Info, Plus, Trash2 } from "lucide-react";
+import { formatMoney } from "@libs/money";
 import AjaxSelect from "./AjaxSelect";
 import RangeSlider, { rangeColor } from "./RangeSlider";
 
@@ -27,7 +28,7 @@ const DiscountBuilder = ({ discounts, onChange, currencySymbol }) => {
 	const formatPoint = (value) =>
 		isCount
 			? String(Math.round(value))
-			: `${currencySymbol}${Number(value).toFixed(2).replace(/\.00$/, "")}`;
+			: formatMoney(value, { trimZeros: true });
 
 	const rangeBoundsLabel = (index) => {
 		const from = index === 0 ? 0 : boundaries[index - 1];
@@ -282,7 +283,6 @@ const DiscountBuilder = ({ discounts, onChange, currencySymbol }) => {
 				onChange={setBoundaries}
 				scaleMax={scaleMax}
 				isCount={isCount}
-				currencySymbol={currencySymbol}
 			/>
 
 			<div className="arraysubs-box-ranges">
@@ -484,7 +484,7 @@ const DiscountBuilder = ({ discounts, onChange, currencySymbol }) => {
 									{range.discount.type === "none" && "—"}
 									{range.discount.type === "percent" && `${range.discount.amount}%`}
 									{range.discount.type === "fixed" &&
-										`${currencySymbol}${Number(range.discount.amount).toFixed(2)}`}
+										formatMoney(range.discount.amount)}
 								</td>
 								<td>
 									{range.freebies.length === 0

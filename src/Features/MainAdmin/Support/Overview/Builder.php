@@ -32,7 +32,7 @@ class Builder
      *
      * @var string
      */
-    private const CACHE_PREFIX = 'arraysubs_overview_v2_';
+    private const CACHE_PREFIX = 'arraysubs_overview_v3_';
 
     /**
      * Renewal windows, in days.
@@ -96,20 +96,36 @@ class Builder
     public static function get(string $range_key, bool $refresh = false): array
     {
         $cache_key = self::CACHE_PREFIX . $range_key;
+        $scope     = self::cacheScope();
 
         if (!$refresh) {
             $cached = get_transient($cache_key);
 
-            if (is_array($cached)) {
-                return $cached;
+            if (is_array($cached) && ($cached['scope'] ?? null) === $scope && is_array($cached['payload'] ?? null)) {
+                return $cached['payload'];
             }
         }
 
         $payload = (new self($range_key))->build();
 
-        set_transient($cache_key, $payload, self::CACHE_TTL);
+        set_transient($cache_key, ['scope' => $scope, 'payload' => $payload], self::CACHE_TTL);
 
         return $payload;
+    }
+
+    /**
+     * What a cached payload depends on besides the subscriptions.
+     *
+     * The payload holds amounts formatted in the store's price format, and its
+     * MRR and renewal figures count stepped renewal prices only while licensed
+     * Pro is active. A change to either rebuilds it, so Home never shows the
+     * other edition's MRR after Pro is turned on or off.
+     *
+     * @return string
+     */
+    private static function cacheScope(): string
+    {
+        return arraysubs_get_price_settings_scope() . (Money::steppedPricesApply() ? ':stepped' : ':flat');
     }
 
     /**

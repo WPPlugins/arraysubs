@@ -34,18 +34,9 @@ class RoleOptionsController extends BaseRestController
 
     public function getRoleOptions(): WP_REST_Response
     {
-        $options = [];
-
-        foreach (wp_roles()->roles as $slug => $role) {
-            $options[] = [
-                'value' => $slug,
-                'label' => translate_user_role($role['name']),
-            ];
-        }
-
         return new WP_REST_Response([
             'success' => true,
-            'data'    => $options,
+            'data'    => arraysubs_get_role_options(),
         ], 200);
     }
 }

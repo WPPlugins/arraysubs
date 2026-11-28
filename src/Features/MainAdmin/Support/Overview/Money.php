@@ -53,7 +53,7 @@ class Money
         // configured number of cycles, which is what the next charge will use.
         $stepped_enabled = ($meta['_enable_different_renewal_price'] ?? '') === 'yes';
 
-        if ($stepped_enabled && \ArraySubs\Features\MainAdmin\REST\LicenseController::status()) {
+        if ($stepped_enabled && self::steppedPricesApply()) {
             $after     = (int) ($meta['_different_renewal_price_after'] ?? 1);
             $completed = (int) ($meta['_completed_payments'] ?? 0);
 
@@ -73,6 +73,19 @@ class Money
         $quantity = (int) ($meta['_quantity'] ?? 1);
 
         return $amount * ($quantity > 0 ? $quantity : 1);
+    }
+
+    /**
+     * Whether stepped renewal prices count, which is a licensed Pro feature.
+     *
+     * Every MRR and renewal figure depends on it, so a cache of those figures
+     * must rebuild when it changes.
+     *
+     * @return bool
+     */
+    public static function steppedPricesApply(): bool
+    {
+        return \ArraySubs\Features\MainAdmin\REST\LicenseController::status();
     }
 
     /**

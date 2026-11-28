@@ -25,7 +25,8 @@ trait PlanSwitchOrderContractTrait
      * @param float     $proration_amount    Aggregate proration charge.
      * @param float     $switch_fee_amount   Aggregate switch fee.
      * @param string    $billing_gateway     Authenticated recurring provider slug.
-     * @param string    $payment_method      Exact order payment method.
+     * @param string    $payment_method      Subscription's own payment method at signing.
+     * @param bool      $payment_method_locked Whether the order must be paid with that method.
      * @param bool      $requires_approval   Whether a provider must approve both stages.
      * @param string    $settlement_mode     Payment or credit-only settlement.
      * @return array
@@ -39,6 +40,7 @@ trait PlanSwitchOrderContractTrait
         float $switch_fee_amount,
         string $billing_gateway,
         string $payment_method,
+        bool $payment_method_locked,
         bool $requires_approval,
         string $settlement_mode
     ): array {
@@ -66,6 +68,7 @@ trait PlanSwitchOrderContractTrait
             'currency' => strtoupper(sanitize_text_field((string) ($proration['currency'] ?? ''))),
             'billing_gateway' => sanitize_key($billing_gateway),
             'payment_method' => sanitize_key($payment_method),
+            'payment_method_locked' => $payment_method_locked,
             'requires_gateway_approval' => $requires_approval,
             'settlement_mode' => sanitize_key($settlement_mode),
             'credit_destination' => (float) ($proration['refund_amount'] ?? 0) > 0 ? 'subscription' : 'none',
@@ -276,6 +279,43 @@ trait PlanSwitchOrderContractTrait
             ],
             'new_next_payment_date' => sanitize_text_field((string) ($new_plan['next_payment_date'] ?? '')),
         ];
+    }
+
+    /**
+     * Whether a paid plan-change order was a one-time payment.
+     *
+     * A plan change paid at checkout, and the plan-switch order of a manually
+     * billed subscription, settle the change only: the payment method that paid
+     * them is not the subscription's renewal method, which stays as it is.
+     * Only a plan-switch order whose signed contract locks it to the
+     * subscription's own automatic billing may hand its payment credential to
+     * the subscription. An order without an authentic contract never does.
+     *
+     * Reads only the signed contract, so it answers the same before and after
+     * the switch is applied to the subscription.
+     *
+     * @param \WC_Order $order Paid or paying order.
+     * @return bool
+     */
+    public static function isOneTimePlanChangePayment(\WC_Order $order): bool
+    {
+        $order_type = sanitize_key((string) $order->get_meta('_arraysubs_order_type', true));
+
+        if ('plan_switch_checkout' === $order_type) {
+            return true;
+        }
+
+        if ('plan_switch' !== $order_type) {
+            return false;
+        }
+
+        $contract = $order->get_meta(self::ORDER_CONTRACT_META);
+        $signature = (string) $order->get_meta(self::ORDER_CONTRACT_SIGNATURE_META);
+
+        return !is_array($contract)
+            || '' === $signature
+            || !hash_equals(self::signProrationOrderContract($contract), $signature)
+            || true !== ($contract['payment_method_locked'] ?? null);
     }
 
     /**

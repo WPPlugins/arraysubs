@@ -908,28 +908,17 @@ class RestrictionController extends BaseRestController
      */
     public function getRoleOptions(WP_REST_Request $request): WP_REST_Response
     {
-        global $wp_roles;
-        $options = [];
+        $options = arraysubs_get_role_options();
 
         // Role mapping actions request only roles they are allowed to assign.
         // Roles already used by saved rules stay listed so selections render.
-        $assignable_only = rest_sanitize_boolean($request->get_param('assignable'));
-        $can_grant       = $assignable_only
-            ? $this->getRoleGrantCheck(['add_roles', 'remove_roles', 'fallback_role'])
-            : null;
-
-        foreach ($wp_roles->roles as $slug => $role) {
-            if (
-                $assignable_only
-                && (!RoleManager::isAssignableRole((string) $slug) || !$can_grant((string) $slug))
-            ) {
-                continue;
-            }
-
-            $options[] = [
-                'value' => $slug,
-                'label' => $role['name'],
-            ];
+        if (rest_sanitize_boolean($request->get_param('assignable'))) {
+            $can_grant = $this->getRoleGrantCheck(['add_roles', 'remove_roles', 'fallback_role']);
+            $options   = array_values(array_filter(
+                $options,
+                static fn(array $option): bool => RoleManager::isAssignableRole($option['value'])
+                    && $can_grant($option['value'])
+            ));
         }
 
         return new WP_REST_Response([

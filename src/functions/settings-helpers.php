@@ -673,12 +673,12 @@ function arraysubs_dispatch_settings_updated(array $settings, array $current): v
 
     if (!empty($changed_keys) && function_exists('arraysubs_add_global_note')) {
         $visible_keys = array_slice($changed_keys, 0, 8);
-        $summary      = implode(', ', $visible_keys);
+        $summary      = implode(', ', array_map('arraysubs_get_setting_audit_label', $visible_keys));
         $actor_id     = get_current_user_id();
 
         if (count($changed_keys) > 8) {
             $summary .= sprintf(
-                /* translators: %d: number of additional changed settings keys. */
+                /* translators: %d: number of additional changed settings. */
                 __(' and %d more', 'arraysubs'),
                 count($changed_keys) - 8
             );
@@ -686,7 +686,7 @@ function arraysubs_dispatch_settings_updated(array $settings, array $current): v
 
         arraysubs_add_global_note(
             sprintf(
-                /* translators: %s: comma-separated changed setting keys. */
+                /* translators: %s: comma-separated changed setting labels. */
                 __('Settings updated: %s.', 'arraysubs'),
                 esc_html($summary)
             ),
@@ -798,11 +798,7 @@ function arraysubs_get_changed_setting_audit_entries(array $old, array $new, str
         if (is_array($old_value) && is_array($new_value)) {
             if (arraysubs_is_list_array($old_value) || arraysubs_is_list_array($new_value)) {
                 if ($old_value !== $new_value) {
-                    $changes[] = arraysubs_create_audit_change_entry(
-                        $path,
-                        arraysubs_format_audit_value($old_value),
-                        arraysubs_format_audit_value($new_value)
-                    );
+                    $changes[] = arraysubs_create_setting_audit_change_entry($path, $old_value, $new_value);
                 }
 
                 continue;
@@ -817,11 +813,7 @@ function arraysubs_get_changed_setting_audit_entries(array $old, array $new, str
         }
 
         if ($old_value !== $new_value) {
-            $changes[] = arraysubs_create_audit_change_entry(
-                $path,
-                arraysubs_format_audit_value($old_value),
-                arraysubs_format_audit_value($new_value)
-            );
+            $changes[] = arraysubs_create_setting_audit_change_entry($path, $old_value, $new_value);
         }
     }
 

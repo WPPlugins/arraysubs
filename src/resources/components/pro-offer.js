@@ -3,7 +3,8 @@ import { withUtm } from "@libs/url";
 
 export const getProOffer = (placement) => ({
   visible: window.arraySubs?.showProOffer === true,
-  title: __("Black Friday · Up to 75% off Pro", "arraysubs"),
+  // No price or discount amount in any CTA (AGENTS.md, "No Pricing On CTAs").
+  title: __("Black Friday · Pro is on sale", "arraysubs"),
   description: __(
     "Get Pro tools for retention offers, subscription bundles, and advanced revenue reports.",
     "arraysubs",

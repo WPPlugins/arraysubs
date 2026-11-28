@@ -111,7 +111,15 @@ class MenuConfig
             [
                 'id' => 'you-may-need',
                 'title' => __('You may need', 'arraysubs'),
-                'url' => Config::get('plugin.website_url'),
+                'url' => add_query_arg(
+                    [
+                        'utm_source'   => 'arraysubs-free',
+                        'utm_medium'   => 'plugin',
+                        'utm_campaign' => 'admin-menu',
+                        'utm_content'  => 'you-may-need',
+                    ],
+                    Config::get('plugin.website_url')
+                ),
                 // Free-plugin only: hidden when ArraySubs Pro is installed and active.
                 'visiblity' => defined('ARRAYSUBSPRO_VERSION') ? 0 : 1,
             ],

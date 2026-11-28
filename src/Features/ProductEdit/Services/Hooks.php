@@ -96,7 +96,6 @@ class Hooks
             'backToPlansUrl' => 'add' !== $screen->action && $this->hasPlansOrigin()
                 ? admin_url('admin.php?page=arraysubs-mainadmin#/plans')
                 : '',
-            'currencySymbol' => get_woocommerce_currency_symbol(),
             'locale' => str_replace('_', '-', get_locale()),
             'i18n' => [
                 'notSet' => __('Not set', 'arraysubs'),

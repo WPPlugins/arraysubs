@@ -19,6 +19,7 @@ namespace ArraySubs\Features\AutomaticPayments\Services;
 defined('ABSPATH') || exit;
 
 use ArraySubs\Supports\GatewayMetaStore;
+use ArraySubs\Features\PlanSwitching\Services\PlanManager;
 
 /**
  * Mollie order context bridge.
@@ -142,9 +143,10 @@ class MollieOrderContextBridge
             return $this->buildBlockedCaptureResult();
         }
 
-        // A plan change paid at checkout is a one-time payment. It is not the
+        // A plan change paid at checkout, or the plan-switch order of a
+        // manually billed subscription, is a one-time payment. It is not the
         // subscription's renewal mandate, which stays as it is.
-        if ('plan_switch_checkout' === (string) $order->get_meta('_arraysubs_order_type', true)) {
+        if (PlanManager::isOneTimePlanChangePayment($order)) {
             return $this->buildBlockedCaptureResult();
         }
 
@@ -359,7 +361,7 @@ class MollieOrderContextBridge
             'brand'                    => '',
             'last4'                    => '',
             'payment_method_type'      => '',
-            'message'                  => __('Mollie context capture was skipped because the subscription is detached or the order is a plan change paid at checkout.', 'arraysubs'),
+            'message'                  => __('Mollie context capture was skipped because the subscription is detached or the order is a one-time plan-change payment.', 'arraysubs'),
             'raw'                      => [],
         ];
     }

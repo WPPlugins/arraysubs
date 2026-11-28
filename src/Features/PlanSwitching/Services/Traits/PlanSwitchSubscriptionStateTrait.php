@@ -66,6 +66,24 @@ trait PlanSwitchSubscriptionStateTrait
     }
 
     /**
+     * Whether an immediate plan-switch payment must use the subscription's own billing.
+     *
+     * Automatically billed subscriptions keep their provider: the provider
+     * holds the stored credential or the recurring agreement the switch
+     * changes. A manually billed subscription (bank transfer, cheque, cash on
+     * delivery, or no saved method) is paid invoice by invoice, so its switch
+     * payment may use any payment method the store offers.
+     *
+     * @param int $subscription_id Subscription ID.
+     * @return bool
+     */
+    private static function requiresRecurringPaymentMethodForSwitch(int $subscription_id): bool
+    {
+        return self::hasRemoteBillingAgreement($subscription_id)
+            || arraysubs_subscription_has_persisted_automatic_payment_context($subscription_id);
+    }
+
+    /**
      * Whether a plan change of this subscription needs its billing provider's approval.
      *
      * Plan changes that bypass the plan-switch order contract (checkout

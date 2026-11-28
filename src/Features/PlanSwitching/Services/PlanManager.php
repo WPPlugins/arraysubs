@@ -47,7 +47,7 @@ class PlanManager
     /**
      * Current signed plan-switch order contract version.
      */
-    private const ORDER_CONTRACT_VERSION = 5;
+    private const ORDER_CONTRACT_VERSION = 6;
 
     /**
      * Version and lifetime for customer-confirmed plan-switch quotes.
@@ -290,14 +290,18 @@ class PlanManager
 
         $billing_gateway = sanitize_key((string) get_post_meta($subscription_id, '_payment_gateway', true));
         $saved_payment_method = sanitize_key((string) get_post_meta($subscription_id, '_payment_method', true));
+        $subscription_payment_method = $saved_payment_method ?: $billing_gateway;
         $requested_payment_method = sanitize_key($payment_method);
-        $has_billing_gateway = $billing_gateway !== '';
         $requires_gateway_approval = self::hasRemoteBillingAgreement($subscription_id);
+        // Automatic billing keeps its provider for the switch payment. Manual
+        // billing pins nothing: the customer picks any offered method when
+        // paying, and the subscription's own method stays unchanged.
+        $payment_method_locked = self::requiresRecurringPaymentMethodForSwitch($subscription_id);
 
         if (
-            $has_billing_gateway
+            $payment_method_locked
             && $requested_payment_method !== ''
-            && $requested_payment_method !== ($saved_payment_method ?: $billing_gateway)
+            && $requested_payment_method !== $subscription_payment_method
         ) {
             return new \WP_Error(
                 'plan_switch_gateway_mismatch',
@@ -305,9 +309,16 @@ class PlanManager
             );
         }
 
-        $order_payment_method = $has_billing_gateway
-            ? ($saved_payment_method ?: $billing_gateway)
-            : ($requested_payment_method ?: $saved_payment_method);
+        // A gateway that owns the billing clock cannot pay a manual
+        // subscription's switch (it would start a recurring agreement), so it
+        // is never preselected.
+        if (!$payment_method_locked && self::paymentMethodOwnsBillingClock($requested_payment_method)) {
+            $requested_payment_method = '';
+        }
+
+        $order_payment_method = $payment_method_locked
+            ? $subscription_payment_method
+            : ($requested_payment_method ?: $subscription_payment_method);
 
         $new_product_id = absint($proration['new_product_id'] ?? 0);
         $eligibility = ProrationCalculator::validateSwitchTarget($subscription_id, $new_product_id);
@@ -479,6 +490,7 @@ class PlanManager
 
         if (
             self::SETTLEMENT_MODE_PAYMENT === $settlement_mode
+            && $payment_method_locked
             && $order_payment_method === ''
         ) {
             return new \WP_Error(
@@ -486,10 +498,6 @@ class PlanManager
                 __('The subscription does not have a valid payment method for this plan switch.', 'arraysubs')
             );
         }
-
-        $contract_payment_method = self::SETTLEMENT_MODE_CREDIT_ONLY === $settlement_mode
-            ? ($saved_payment_method ?: $billing_gateway)
-            : $order_payment_method;
 
         $order = null;
         $contract = [];
@@ -599,9 +607,9 @@ class PlanManager
                 }
             }
 
-            // The recurring provider owns the switch when `_payment_gateway`
-            // is present. Never allow a REST-supplied one-time gateway to
-            // bypass that remote billing contract.
+            // An automatically billed subscription pays through its own
+            // provider; a REST-supplied one-time gateway never bypasses it.
+            // For manual billing this is only the preselected method.
             if (self::SETTLEMENT_MODE_PAYMENT === $settlement_mode) {
                 $order->set_payment_method($order_payment_method);
             }
@@ -618,7 +626,8 @@ class PlanManager
                 $proration_amount,
                 $switch_fee,
                 $billing_gateway,
-                $contract_payment_method,
+                $subscription_payment_method,
+                $payment_method_locked,
                 $requires_gateway_approval,
                 $settlement_mode
             );
@@ -822,6 +831,7 @@ class PlanManager
             'currency',
             'billing_gateway',
             'payment_method',
+            'payment_method_locked',
             'requires_gateway_approval',
             'settlement_mode',
             'credit_destination',
@@ -879,6 +889,7 @@ class PlanManager
             || !preg_match('/^[A-Z]{3}$/', (string) $contract['currency'])
             || ($contract['credit_destination'] ?? '') !== ((float) ($contract['proration']['refund_amount'] ?? 0) > 0 ? 'subscription' : 'none')
             || !is_bool($contract['requires_gateway_approval'])
+            || !is_bool($contract['payment_method_locked'])
             || !in_array(
                 $contract['settlement_mode'],
                 [self::SETTLEMENT_MODE_PAYMENT, self::SETTLEMENT_MODE_CREDIT_ONLY],
@@ -886,9 +897,11 @@ class PlanManager
             )
             || (
                 self::SETTLEMENT_MODE_PAYMENT === $contract['settlement_mode']
+                && $contract['payment_method_locked']
                 && sanitize_key((string) $contract['payment_method']) === ''
             )
             || ($contract['requires_gateway_approval'] && sanitize_key((string) $contract['billing_gateway']) === '')
+            || ($contract['requires_gateway_approval'] && !$contract['payment_method_locked'])
             || !preg_match('/^[a-f0-9]{64}$/', (string) $contract['proration_hash'])
             || !self::isFiniteNonNegativeAmount($contract['proration_amount'])
             || !self::isFiniteNonNegativeAmount($contract['switch_fee_amount'])
@@ -968,6 +981,7 @@ class PlanManager
             || sanitize_key((string) $order->get_meta('_arraysubs_billing_gateway')) !== $contract['billing_gateway']
             || (
                 self::SETTLEMENT_MODE_PAYMENT === $contract['settlement_mode']
+                && $contract['payment_method_locked']
                 && sanitize_key((string) $order->get_payment_method()) !== $contract['payment_method']
             )
             || (

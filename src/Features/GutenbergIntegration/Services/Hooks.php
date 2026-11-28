@@ -144,7 +144,7 @@ class Hooks
         wp_localize_script(self::SCRIPT_HANDLE, 'ArraySubsGutenberg', [
             'restPath'       => '/arraysubs/v1/members-access/select-options',
             'statuses'       => self::getStatusOptions(),
-            'roles'          => self::getRoleOptions(),
+            'roles'          => arraysubs_get_role_options(),
             'contentGateUrl' => esc_url_raw(arraysubs_get_content_gate_admin_url('default-message')),
         ]);
 
@@ -335,25 +335,6 @@ class Hooks
             foreach (arraysubs_get_subscription_statuses() as $slug => $label) {
                 $short = preg_replace('/^arraysubs-/', '', $slug);
                 $options[] = ['value' => $short, 'label' => $label];
-            }
-        }
-
-        return $options;
-    }
-
-    /**
-     * WordPress role options, shaped as { value, label } for the editor
-     * SelectControl. Ports Elementor's getRoleOptions().
-     *
-     * @return array<int,array{value:string,label:string}>
-     */
-    private static function getRoleOptions(): array
-    {
-        $options = [];
-
-        if (function_exists('wp_roles')) {
-            foreach (wp_roles()->get_names() as $slug => $label) {
-                $options[] = ['value' => $slug, 'label' => $label];
             }
         }
 

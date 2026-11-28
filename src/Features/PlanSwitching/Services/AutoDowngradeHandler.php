@@ -1638,15 +1638,7 @@ class AutoDowngradeHandler
      */
     private function formatStatusForAudit(string $status): string
     {
-        if (function_exists('arraysubs_get_subscription_status_name')) {
-            return arraysubs_get_subscription_status_name($status);
-        }
-
-        if (function_exists('arraysubs_get_status_label')) {
-            return arraysubs_get_status_label($status);
-        }
-
-        return ucfirst(str_replace('arraysubs-', '', $status));
+        return arraysubs_get_subscription_status_name($status);
     }
 
     /**

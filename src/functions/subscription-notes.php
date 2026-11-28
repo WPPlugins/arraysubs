@@ -286,6 +286,101 @@ function arraysubs_count_subscription_notes(int $subscription_id, string $type =
 }
 
 /**
+ * Regular expression for the gateway prefix that system notes may start with.
+ *
+ * "[Gateway: stripe] Payment captured." credits the note to that gateway.
+ * "[Gateway: system]" marks gateway work ArraySubs did itself, shown as System.
+ * arraysubs_get_note_gateway_author_sql() applies the same rule in SQL, so
+ * change the two together.
+ *
+ * @return string PCRE pattern with the gateway ID as group 1.
+ */
+function arraysubs_get_note_gateway_prefix_pattern(): string
+{
+    return '/^\s*\[Gateway:\s*([^\]]+)\]\s*/i';
+}
+
+/**
+ * Start a note with the gateway prefix that credits it to a gateway.
+ *
+ * The prefix is machine-readable and never translated, because
+ * arraysubs_parse_note_gateway_prefix() and
+ * arraysubs_get_note_gateway_author_sql() read it back. Translate only the
+ * message. A message that already starts with a gateway prefix is returned
+ * unchanged.
+ *
+ * @param string $gateway_id Gateway ID or label, or 'system'.
+ * @param string $message    Note body.
+ * @return string
+ */
+function arraysubs_prefix_note_with_gateway(string $gateway_id, string $message): string
+{
+    if (preg_match(arraysubs_get_note_gateway_prefix_pattern(), wp_strip_all_tags($message))) {
+        return $message;
+    }
+
+    return sprintf('[Gateway: %1$s] %2$s', $gateway_id, $message);
+}
+
+/**
+ * Read the gateway prefix of a note.
+ *
+ * @param string $content Note content. HTML tags are ignored.
+ * @return array{gateway_id: string, is_system: bool}|null Null when the note has no gateway prefix.
+ */
+function arraysubs_parse_note_gateway_prefix(string $content): ?array
+{
+    if (!preg_match(arraysubs_get_note_gateway_prefix_pattern(), wp_strip_all_tags($content), $matches)) {
+        return null;
+    }
+
+    $gateway_id = trim($matches[1]);
+
+    return [
+        'gateway_id' => $gateway_id,
+        'is_system'  => 'system' === strtolower($gateway_id),
+    ];
+}
+
+/**
+ * SQL condition that matches notes by the author their gateway prefix gives them.
+ *
+ * Mirrors arraysubs_parse_note_gateway_prefix() so list filters agree with the
+ * author shown by arraysubs_format_note(): 'gateway' matches notes credited to
+ * a payment gateway, and 'system' matches notes without a gateway prefix plus
+ * "[Gateway: system]" notes. Like arraysubs_format_note(), the prefix only
+ * counts on system notes, so callers also limit the query to `_is_system` = 1.
+ *
+ * @param string $author_role 'gateway' or 'system'.
+ * @param string $column      Trusted SQL column holding the note content. Defaults to the posts table's post_content.
+ * @return string Prepared SQL condition, or '' for any other role.
+ */
+function arraysubs_get_note_gateway_author_sql(string $author_role, string $column = ''): string
+{
+    global $wpdb;
+
+    $column = '' !== $column ? $column : "{$wpdb->posts}.post_content";
+
+    // POSIX classes and a leading-tag group keep this portable across MySQL
+    // and MariaDB. LOWER() makes the match case-insensitive like the /i flag.
+    $prefix = '^([[:space:]]|<[^>]*>)*\[gateway:';
+    $any    = $prefix . '[^]]+\]';
+    $system = $prefix . '[[:space:]]*system[[:space:]]*\]';
+
+    if ('gateway' === $author_role) {
+        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $column is a trusted column name.
+        return $wpdb->prepare("(LOWER({$column}) REGEXP %s AND LOWER({$column}) NOT REGEXP %s)", $any, $system);
+    }
+
+    if ('system' === $author_role) {
+        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $column is a trusted column name.
+        return $wpdb->prepare("(LOWER({$column}) NOT REGEXP %s OR LOWER({$column}) REGEXP %s)", $any, $system);
+    }
+
+    return '';
+}
+
+/**
  * Format a note for display
  *
  * Transforms a note post into an array suitable for display or API response.
@@ -315,14 +410,24 @@ function arraysubs_format_note(WP_Post $note): array
         ? arraysubs_get_datetime_timestamp_from_string($date_gmt, new \DateTimeZone('UTC'))
         : null;
 
-    if ($is_system && preg_match('/^\s*\[Gateway:\s*([^\]]+)\]\s*/i', $content_raw, $matches)) {
-        $gateway_name = sanitize_text_field(trim($matches[1]));
+    $gateway_prefix = $is_system ? arraysubs_parse_note_gateway_prefix($content_raw) : null;
 
-        $author_role  = 'gateway';
-        $author_label = __('Gateway', 'arraysubs');
-        $author_name  = $gateway_name ?: __('Gateway', 'arraysubs');
-        $content      = preg_replace('/^\s*\[Gateway:\s*([^\]]+)\]\s*/i', '', $content, 1) ?: $content;
-        $content_raw  = preg_replace('/^\s*\[Gateway:\s*([^\]]+)\]\s*/i', '', $content_raw, 1) ?: $content_raw;
+    if (null !== $gateway_prefix) {
+        // The prefix holds the gateway ID ("stripe", "bacs"); show its title.
+        // "system" marks gateway-pipeline work ArraySubs itself did.
+        $gateway_id = sanitize_text_field($gateway_prefix['gateway_id']);
+
+        if (!$gateway_prefix['is_system']) {
+            $author_role  = 'gateway';
+            $author_label = __('Gateway', 'arraysubs');
+            $author_name  = $gateway_id !== ''
+                ? sanitize_text_field(arraysubs_get_subscription_gateway_title(0, $gateway_id))
+                : __('Gateway', 'arraysubs');
+        }
+
+        $prefix_pattern = arraysubs_get_note_gateway_prefix_pattern();
+        $content        = preg_replace($prefix_pattern, '', $content, 1) ?: $content;
+        $content_raw    = preg_replace($prefix_pattern, '', $content_raw, 1) ?: $content_raw;
     } elseif (!$is_system && $added_by_id > 0) {
         $user = get_user_by('id', $added_by_id);
 

@@ -97,9 +97,7 @@ function arraysubs_get_cancellation_actor_details(int $subscription_id): array
         $gateway = sanitize_text_field((string) get_post_meta($subscription_id, '_payment_method_title', true));
 
         if ($gateway === '') {
-            $gateway = sanitize_key((string) get_post_meta($subscription_id, '_payment_gateway', true));
-            $gateway = preg_replace('/^arraysubs_/', '', $gateway) ?: $gateway;
-            $gateway = ucwords(str_replace(['_', '-'], ' ', $gateway));
+            $gateway = sanitize_text_field(arraysubs_get_subscription_gateway_title($subscription_id));
         }
 
         $gateway = $gateway ?: __('Gateway', 'arraysubs');

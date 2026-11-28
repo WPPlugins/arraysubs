@@ -462,7 +462,7 @@ class MemberController extends BaseRestController
             'first_name'       => $user->first_name,
             'last_name'        => $user->last_name,
             'full_name'        => trim($user->first_name . ' ' . $user->last_name),
-            'roles'            => $user->roles,
+            'roles'            => $this->getRoleList($user),
             'registered'       => $user->user_registered,
             'registered_formatted' => arraysubs_format_date_local(
                 $user->user_registered,
@@ -500,6 +500,35 @@ class MemberController extends BaseRestController
             ],
             'additional_shipping_addresses' => $this->getAdditionalShippingAddresses($user->ID),
         ];
+    }
+
+    /**
+     * Get the user's roles with their translated display names.
+     *
+     * Mirrors the wp-admin Users screen: roles that are no longer registered
+     * are left out, and names come from arraysubs_get_role_names().
+     *
+     * @param \WP_User $user WordPress user object.
+     *
+     * @return array<int, array{slug: string, name: string}>
+     */
+    private function getRoleList(\WP_User $user): array
+    {
+        $role_names = arraysubs_get_role_names();
+        $roles      = [];
+
+        foreach ((array) $user->roles as $role) {
+            if (!isset($role_names[$role])) {
+                continue;
+            }
+
+            $roles[] = [
+                'slug' => (string) $role,
+                'name' => $role_names[$role],
+            ];
+        }
+
+        return $roles;
     }
 
     /**
@@ -668,7 +697,7 @@ class MemberController extends BaseRestController
             $results[] = [
                 'id'                    => $subscription->ID,
                 'status'                => $subscription->post_status,
-                'status_label'          => $this->getStatusLabel($subscription->post_status),
+                'status_label'          => arraysubs_get_subscription_status_name($subscription->post_status),
                 'product_name'          => $product ? $product->get_name() : __('(Deleted Product)', 'arraysubs'),
                 'product_id'            => (int) $product_id,
                 'billing_period'        => $billing_period,
@@ -778,6 +807,7 @@ class MemberController extends BaseRestController
                     'total_spent'         => (float) $item->get_total(),
                     'total_spent_formatted' => wc_price($item->get_total()),
                     'type'                => $product->get_type(),
+                    'type_label'          => $this->getProductTypeLabel($product),
                 ];
             }
         }
@@ -788,6 +818,25 @@ class MemberController extends BaseRestController
         }
 
         return array_values($products);
+    }
+
+    /**
+     * Get the product type name WooCommerce shows in its product editor.
+     *
+     * A purchased variation reports the variable product type it belongs to.
+     *
+     * @param \WC_Product $product Purchased product or variation.
+     *
+     * @return string
+     */
+    private function getProductTypeLabel(\WC_Product $product): string
+    {
+        $type  = $product->is_type('variation') ? 'variable' : $product->get_type();
+        $types = wc_get_product_types();
+
+        return isset($types[$type])
+            ? (string) $types[$type]
+            : ucfirst(str_replace(['-', '_'], ' ', $type));
     }
 
     /**
@@ -834,27 +883,5 @@ class MemberController extends BaseRestController
         }
 
         return $total_refunded;
-    }
-
-    /**
-     * Get human-readable status label
-     *
-     * @param string $status Post status.
-     *
-     * @return string
-     */
-    private function getStatusLabel(string $status): string
-    {
-        $labels = [
-            'arraysubs-active'    => __('Active', 'arraysubs'),
-            'arraysubs-on-hold'   => __('On Hold', 'arraysubs'),
-            'arraysubs-cancelled' => __('Cancelled', 'arraysubs'),
-            'arraysubs-expired'   => __('Expired', 'arraysubs'),
-            'arraysubs-pending'   => __('Pending', 'arraysubs'),
-            'arraysubs-paused'    => __('Paused', 'arraysubs'),
-            'arraysubs-trial'     => __('Trial', 'arraysubs'),
-        ];
-
-        return $labels[$status] ?? ucfirst(str_replace('arraysubs-', '', $status));
     }
 }

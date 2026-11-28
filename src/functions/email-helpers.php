@@ -162,7 +162,7 @@ function arraysubs_get_email_placeholders(int $subscription_id): array
             get_post_meta($subscription_id, '_recurring_amount', true), $subscription_id
         ),
         '{billing_period}'      => $billing_period,
-        '{subscription_status}' => arraysubs_get_status_label($subscription->post_status),
+        '{subscription_status}' => arraysubs_get_subscription_status_name($subscription->post_status),
         '{my_account_url}'      => wc_get_account_endpoint_url('subscriptions'),
     ];
 }

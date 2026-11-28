@@ -944,11 +944,14 @@ class Hooks
     }
 
     /**
-     * Expose only the exact payment method authenticated by a switch contract.
+     * Limit the gateways a plan-switch order can be paid with.
      *
-     * This prevents WooCommerce's pay-order handler from saving an alternate
-     * gateway onto the order before the provider adapter runs its precharge
-     * contract validation.
+     * An automatically billed subscription sees only the exact payment method
+     * its signed contract names. This prevents WooCommerce's pay-order handler
+     * from saving an alternate gateway onto the order before the provider
+     * adapter runs its precharge contract validation. A manually billed
+     * subscription sees every offered gateway except those that would start
+     * their own recurring agreement.
      *
      * @param array $gateways Available WooCommerce gateways.
      * @return array
@@ -972,6 +975,14 @@ class Hooks
         $contract = PlanManager::getProrationOrderContract($order);
         if (is_wp_error($contract)) {
             return [];
+        }
+
+        if (empty($contract['payment_method_locked'])) {
+            return array_filter(
+                $gateways,
+                static fn($gateway_id): bool => !PlanManager::paymentMethodOwnsBillingClock((string) $gateway_id),
+                ARRAY_FILTER_USE_KEY
+            );
         }
 
         $payment_method = sanitize_key((string) ($contract['payment_method'] ?? ''));

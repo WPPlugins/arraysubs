@@ -58,7 +58,7 @@ class PaymentLoggingService
             return;
         }
 
-        $formatted = sprintf('[Gateway: %s] %s', $gateway_slug, $message);
+        $formatted = arraysubs_prefix_note_with_gateway($gateway_slug, $message);
 
         $logger = wc_get_logger();
         $logger->log(
@@ -92,7 +92,7 @@ class PaymentLoggingService
      */
     public static function logPayment(string $gateway_slug, int $subscription_id, string $message, string $level = 'info'): void
     {
-        $formatted = sprintf('[Gateway: %s] %s', $gateway_slug, $message);
+        $formatted = arraysubs_prefix_note_with_gateway($gateway_slug, $message);
 
         self::log($gateway_slug, $level, $message);
 
@@ -125,7 +125,7 @@ class PaymentLoggingService
         string $business_reference,
         string $level = 'info'
     ): void {
-        $formatted = sprintf('[Gateway: %s] %s', $gateway_slug, $message);
+        $formatted = arraysubs_prefix_note_with_gateway($gateway_slug, $message);
 
         // Keep the WooCommerce log event-per-delivery for provider debugging.
         self::log($gateway_slug, $level, $message);
@@ -490,12 +490,14 @@ class PaymentLoggingService
         string $error_code,
         string $error_message
     ): void {
-        $note = sprintf(
-            /* translators: 1: gateway slug, 2: error code, 3: error message */
-            __('[Gateway: %1$s] Payment failed — %2$s: %3$s', 'arraysubs'),
+        $note = arraysubs_prefix_note_with_gateway(
             esc_html($gateway_slug),
-            esc_html($error_code),
-            esc_html($error_message)
+            sprintf(
+                /* translators: 1: error code, 2: error message */
+                __('Payment failed — %1$s: %2$s', 'arraysubs'),
+                esc_html($error_code),
+                esc_html($error_message)
+            )
         );
 
         // Always log to WC logger (cheap and good for debugging).

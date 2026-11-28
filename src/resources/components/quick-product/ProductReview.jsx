@@ -1,20 +1,18 @@
 import React from "react";
 import { __, sprintf } from "@wordpress/i18n";
 import { RefreshCw, SquarePen } from "lucide-react";
+import { formatMoney } from "@libs/money";
 import { getFields, STEP_LABELS, subscriptionModes } from "./fields";
 import { STEP_ICONS } from "./ProductStepLayout";
 
 const displayValue = (field, value) => {
   if (value === "" || value == null) return __("Not set", "arraysubs");
+  // Amount fields (the only ones with a currency affix) print like the store's
+  // prices: position, decimals and separators.
   if (field.prefix || field.suffix) {
-    const space = String(
-      window.arraySubs?.env?.currencyPosition || "left",
-    ).endsWith("_space")
-      ? " "
-      : "";
-    return field.suffix
-      ? `${value}${space}${field.suffix}`
-      : `${field.prefix}${space}${value}`;
+    return Number.isFinite(Number(value))
+      ? formatMoney(value)
+      : `${field.prefix || ""}${value}${field.suffix || ""}`;
   }
   if (typeof value === "boolean")
     return value ? __("Yes", "arraysubs") : __("No", "arraysubs");

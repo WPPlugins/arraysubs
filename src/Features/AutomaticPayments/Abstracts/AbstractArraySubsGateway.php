@@ -902,11 +902,7 @@ abstract class AbstractArraySubsGateway extends \WC_Payment_Gateway implements A
      */
     protected function formatGatewayNoteMessage(string $message): string
     {
-        if (preg_match('/^\s*\[Gateway:\s*[^\]]+\]\s*/i', $message)) {
-            return $message;
-        }
-
-        return sprintf('[Gateway: %1$s] %2$s', $this->getGatewayNoteLabel(), $message);
+        return arraysubs_prefix_note_with_gateway($this->getGatewayNoteLabel(), $message);
     }
 
     /**
@@ -946,12 +942,14 @@ abstract class AbstractArraySubsGateway extends \WC_Payment_Gateway implements A
      */
     protected function recordPaymentFailure(\WC_Order $order, int $subscription_id, string $error_code, string $error_message): void
     {
-        $note = sprintf(
-            /* translators: 1: gateway slug, 2: error code, 3: error message */
-            __('[Gateway: %1$s] Payment failed — %2$s: %3$s', 'arraysubs'),
+        $note = arraysubs_prefix_note_with_gateway(
             esc_html($this->id),
-            esc_html($error_code),
-            esc_html($error_message)
+            sprintf(
+                /* translators: 1: error code, 2: error message */
+                __('Payment failed — %1$s: %2$s', 'arraysubs'),
+                esc_html($error_code),
+                esc_html($error_message)
+            )
         );
 
         $order->add_order_note($note);

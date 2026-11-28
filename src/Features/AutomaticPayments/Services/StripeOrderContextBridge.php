@@ -16,6 +16,7 @@ defined('ABSPATH') || exit;
 use ArraySubs\Supports\GatewayMetaStore;
 use ArraySubs\Features\AutomaticPayments\Gateways\Stripe\StripeDelegate;
 use ArraySubs\Features\BillingContextRecovery\Services\StripeContextResolver;
+use ArraySubs\Features\PlanSwitching\Services\PlanManager;
 
 /**
  * Stripe order context bridge.
@@ -97,9 +98,10 @@ class StripeOrderContextBridge
             return $this->buildDetachedCaptureResult();
         }
 
-        // A plan change paid at checkout is a one-time charge. The card that
+        // A plan change paid at checkout, or the plan-switch order of a
+        // manually billed subscription, is a one-time charge. The card that
         // paid it is not the subscription's renewal method, which stays as it is.
-        if ('plan_switch_checkout' === (string) $order->get_meta('_arraysubs_order_type', true)) {
+        if (PlanManager::isOneTimePlanChangePayment($order)) {
             return $this->buildDetachedCaptureResult();
         }
 
@@ -464,7 +466,7 @@ class StripeOrderContextBridge
             'brand'                    => '',
             'last4'                    => '',
             'payment_method_type'      => '',
-            'message'                  => __('Stripe context capture was skipped because the subscription is detached, or the order is a manual renewal or a plan change paid at checkout.', 'arraysubs'),
+            'message'                  => __('Stripe context capture was skipped because the subscription is detached, or the order is a manual renewal or a one-time plan-change payment.', 'arraysubs'),
             'raw'                      => [],
         ];
     }

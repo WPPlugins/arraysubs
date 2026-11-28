@@ -52,7 +52,7 @@ $arraysubs_order_creation = new \ArraySubs\Features\RecurringBilling\Services\Or
                 $arraysubs_billing_period = get_post_meta($arraysubs_sub_id, '_billing_period', true);
                 $arraysubs_billing_interval = get_post_meta($arraysubs_sub_id, '_billing_interval', true);
 
-                $arraysubs_status_label = arraysubs_get_status_label($arraysubs_sub_post->post_status);
+                $arraysubs_status_label = arraysubs_get_subscription_status_name($arraysubs_sub_post->post_status);
                 $arraysubs_billing_schedule = arraysubs_get_billing_schedule_string((int) $arraysubs_billing_interval, $arraysubs_billing_period);
                 $arraysubs_subscription_url = wc_get_endpoint_url('view-subscription', $arraysubs_sub_id, wc_get_page_permalink('myaccount'));
                 ?>

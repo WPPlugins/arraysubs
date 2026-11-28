@@ -812,38 +812,88 @@ class SubscriptionController extends BaseRestController
     /**
      * Calculate the total amount actually paid for a subscription.
      *
-     * Sums the order totals of all paid (completed / processing) orders linked
-     * to the subscription.  This is the authoritative value — DO NOT use
+     * Sums this subscription's share of every paid (completed / processing)
+     * order linked to it. This is the authoritative value — DO NOT use
      * recurring_amount × completed_payments because the completed_payments
      * counter is incremented for trial starts where the order total is $0.
+     *
+     * An order can be shared: a checkout with several subscriptions, or a
+     * bundle or box order that its zero-priced child subscriptions keep in
+     * their history. Only the lines that belong to this subscription count,
+     * so a child never shows its parent's money.
      *
      * @param int $subscription_id The subscription post ID.
      * @return float Total amount paid.
      */
     private function calculateTotalPaid(int $subscription_id): float
     {
-        $order_ids_raw = get_post_meta($subscription_id, '_order_ids', true);
-        $order_ids     = !empty($order_ids_raw) ? json_decode($order_ids_raw, true) : [];
+        $order_ids = arraysubs_normalize_subscription_order_ids(
+            get_post_meta($subscription_id, '_order_ids', true)
+        );
 
-        if (!is_array($order_ids) || empty($order_ids)) {
+        $total_units = 0;
+
+        foreach ($order_ids as $order_id) {
+            $order = wc_get_order($order_id);
+
+            if ($order instanceof \WC_Order && $order->is_paid()) {
+                $total_units += arraysubs_currency_amount_to_minor_units(
+                    $this->getOrderAmountPaidForSubscription($order, $subscription_id)
+                );
+            }
+        }
+
+        return $total_units / (10 ** max(0, wc_get_price_decimals()));
+    }
+
+    /**
+     * The part of a paid order that belongs to one subscription.
+     *
+     * Uses the shared per-subscription charge attribution. When that cannot
+     * split the order (a zero total, or a discount or credit no subscription
+     * owns, which the refund-safe attribution refuses to split), the order
+     * counts in full for its only charge owner, such as a bundle or box whose
+     * zero-priced children never own the charge; an order shared by several
+     * owners counts only the lines attributed to this subscription.
+     *
+     * @param \WC_Order $order           Paid order.
+     * @param int       $subscription_id Subscription ID.
+     * @return float Amount paid for the subscription on this order.
+     */
+    private function getOrderAmountPaidForSubscription(\WC_Order $order, int $subscription_id): float
+    {
+        $charges = arraysubs_get_subscription_order_charge_amounts($order);
+
+        if (!empty($charges)) {
+            return (float) ($charges[$subscription_id] ?? 0.0);
+        }
+
+        $owns_charge = static function (int $candidate_id) use ($order): bool {
+            /** This filter is documented in arraysubs/src/functions/order-subscription-link.php */
+            return (bool) apply_filters('arraysubs_subscription_owns_order_charge', true, $order, $candidate_id);
+        };
+
+        if (!$owns_charge($subscription_id)) {
             return 0.0;
         }
 
-        $total = 0.0;
+        $owner_ids = array_values(array_filter(
+            array_unique(array_filter(array_map('absint', arraysubs_get_subscription_ids_for_order($order)))),
+            $owns_charge
+        ));
 
-        foreach ($order_ids as $order_id) {
-            $order_id = absint($order_id);
-            if ($order_id <= 0) {
-                continue;
-            }
-
-            $order = wc_get_order($order_id);
-            if ($order instanceof \WC_Order && $order->is_paid()) {
-                $total += (float) $order->get_total();
-            }
+        if ($owner_ids === [$subscription_id]) {
+            return max(0.0, (float) $order->get_total());
         }
 
-        return $total;
+        $amount = 0.0;
+
+        foreach ($order->get_items(['line_item', 'fee', 'shipping']) as $item) {
+            $item_amounts = arraysubs_get_order_item_subscription_charge_amounts($item, $order);
+            $amount += (float) ($item_amounts[$subscription_id] ?? 0.0);
+        }
+
+        return max(0.0, $amount);
     }
 
     /** Update through the same validated domain service as PHP integrations. */
